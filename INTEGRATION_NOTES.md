@@ -1,29 +1,35 @@
-# Integration notes for IVDNI Atelier
+# Integration notes for IVDNI Atelier — VC-002
 
-The engine is intentionally independent. A future Atelier Agent can call the typed contracts in `src/shared/contracts.ts` without importing React UI or model inference. The closest existing reference boundary is `D:\IVDNI-DESKTOP-LAB\electron\browser-automation-contract.ts`, where `CdpSessionHandle`, `DomElementSnapshot`, `inspectRegion`, and `mapSelectionToSource` are already reserved. The engine's `VisualSelection`, `ElementIdentity`, and `MappingResult` can be adapted there; `ModificationProposal`, `PatchTransaction`, `ApplyResult`, and `RevertResult` should remain owned by the source-edit service.
+本研究原型独立运行于 `D:\Manus-Lab\IVDNI-VC-001`，不修改 `D:\IVDNI-DESKTOP-LAB\`。Atelier Agent 未来只能适配 `src/shared/contracts.ts`，不要导入 fixture、React UI 或把 renderer 返回值直接当作文件操作参数。
 
-Keep browser/page data untrusted. The page may return arbitrary attributes and text, so only manifest IDs that were issued by the local dev server are accepted. The filesystem adapter must be configured with one authorized fixture/worktree root, normalize Windows paths, reject traversal and symlink escapes, and never expose a general terminal or filesystem API to a renderer.
+## Contract boundary
 
-Suggested AgentEvent integration uses existing event shapes: `browser.action` for selection and reload, `file.changed` for an approved patch, `permission.requested` before apply, and `tool.failed` with `AMBIGUOUS`, `UNRESOLVED`, or `STALE_SOURCE` codes when a mapping cannot be proven. Do not modify the production protocol in this prototype.
+浏览器层产生 `VisualSelection`（coordinate click 或 polygon points）和 runtime instance observations；本地 serve-only manifest 才能签发 `sourceId`、canonical file、AST range、source hash、manifest revision。`resolveWithManifest` 必须先验证 document version，再为每一个 instance 解析 current source entry；任何 stale、unresolved 或 ambiguous target 都应拒绝。
 
-## Approach comparison
+Proposal service (`src/engine/proposals.ts`) 负责 PostCSS declarations、TypeScript AST ranges、full-file SHA-256、完整 unified diff 和 scope。Transaction service (`src/engine/transaction.ts`) 负责 canonical containment、symlink rejection、approval、serialization、journal、atomic replacement、postimage verification 和 conflict-safe rollback。Renderer 提供的 arbitrary path、offset、replacement text 和 manifest ID 不可信。
 
-A. Development-time JSX instrumentation is the primary route because it is explicit, deterministic, and project-owned. It still needs a manifest revision and preimage hash; path/line/column alone is not a stable identity.
+## Suggested AgentEvent mapping
 
-B. Source maps plus runtime component information is a useful fallback. React DevTools/Fiber data is version-sensitive and component ownership is not exact JSX identity. React 19 call-site stacks need a valid source map. It must never replace explicit markers when safe editing matters.
+- `browser.action`: coordinate selection、lasso、manifest resolution、HMR observation。
+- `permission.requested`: explicit proposal approval before apply。
+- `file.changed`: only after `ApplyResult.state === written_verified`。
+- `tool.failed`: use explicit `AMBIGUOUS_*`、`UNRESOLVED_*`、`STALE_*`、`PATH_OUTSIDE_TRUSTED_WORKSPACE`、`REVERT_CONFLICT` codes。
+- rollback result must be surfaced as `reverted_verified` or `conflicted`; never report a generic success after a write whose postimage was not verified。
 
-C. DOM inspection plus AST/CSS analysis is necessary for runtime truth and patch validation but cannot infer unique source ownership from class names or computed styles. CSS cascade and generated styles are routinely many-to-one.
+## Generalization boundary
 
-## Research sources
+`fixture-alt/` is an independent React/TSX/Vite/plain-CSS fixture with different filenames, component names, selectors, nesting and repeated instances. It is evidence against fixture-specific branches, not a claim of arbitrary framework support. Production builds, missing metadata, fragments, portals, complex list reconciliation, children through props, `dangerouslySetInnerHTML`, CSS Modules/CSS-in-JS/generated styles, cascade ambiguity, SSR, shadow DOM and cross-origin frames remain explicit unsupported/ambiguous scenarios.
+
+## Security and operational limits
+
+The prototype uses a trusted fixture root and rejects traversal plus direct symlink targets, but production integration still needs authenticated workspace/session identity, junction/race hardening, multi-process lock coordination and durable journal recovery. Approval UI must be owned by Atelier, not inferred from a renderer flag. Do not expose a general terminal or filesystem API to the browser.
+
+## Reference sources
 
 - Vite plugin API: https://vite.dev/guide/api-plugin.html
-- Playwright CDP attachment: https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp
+- Playwright: https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp
 - TypeScript Compiler API: https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API
 - MagicString: https://github.com/Rich-Harris/magic-string
-- React DevTools source mapping issue: https://github.com/facebook/react/issues/32574
-- React Trace / web-source-inspect: https://github.com/shaojie-li/web-source-inspect
-- React Grab: https://github.com/aidenybai/react-grab
+- PostCSS: https://github.com/postcss/postcss
 - Chrome DevTools Protocol DOM: https://chromedevtools.github.io/devtools-protocol/tot/DOM/
 - Chrome DevTools Protocol CSS: https://chromedevtools.github.io/devtools-protocol/tot/CSS/
-- PostCSS: https://github.com/postcss/postcss
-- write-file-atomic: https://github.com/npm/write-file-atomic

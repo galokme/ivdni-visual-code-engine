@@ -1,53 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import MagicString from 'magic-string';
 import { createTwoFilesPatch } from 'diff';
 import type { ApplyResult, ModificationProposal, PatchTransaction, RevertResult } from '../shared/contracts.js';
-
-export const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
-export function safePath(root: string, candidate: string): string {
-  const resolvedRoot = path.resolve(root);
-  const resolved = path.resolve(resolvedRoot, candidate);
-  if (resolved !== resolvedRoot && !resolved.startsWith(resolvedRoot + path.sep)) throw new Error(`PATH_OUTSIDE_ROOT: ${candidate}`);
-  return resolved;
-}
-export async function atomicWrite(file: string, content: string): Promise<void> {
-  const temp = `${file}.ivdni-${process.pid}-${Date.now()}.tmp`;
-  await fs.writeFile(temp, content, 'utf8');
-  await fs.rename(temp, file);
-}
-export function makeDiff(file: string, oldText: string, newText: string): string {
-  return createTwoFilesPatch(file, file, oldText, newText, 'before', 'after', { context: 3 });
-}
-export async function applyProposal(root: string, proposal: ModificationProposal): Promise<ApplyResult> {
-  try {
-    const file = safePath(root, proposal.file);
-    const before = await fs.readFile(file, 'utf8');
-    if (sha256(before) !== proposal.preimageHash) return { ok: false, error: 'STALE_SOURCE: source hash changed after selection', file };
-    const currentSlice = before.slice(proposal.start, proposal.end);
-    if (currentSlice !== proposal.oldText) return { ok: false, error: 'STALE_RANGE: selected source text no longer matches', file };
-    const ms = new MagicString(before);
-    if (proposal.newText.length === 0) ms.remove(proposal.start, proposal.end);
-    else ms.overwrite(proposal.start, proposal.end, proposal.newText);
-    const after = ms.toString();
-    await atomicWrite(file, after);
-    const tx: PatchTransaction = { id: proposal.id, proposal, preimageHash: proposal.preimageHash, postimageHash: sha256(after), inverseText: proposal.oldText, appliedAt: new Date().toISOString() };
-    await fs.writeFile(path.join(root, '.ivdni-history.json'), JSON.stringify(tx, null, 2), 'utf8');
-    return { ok: true, transaction: tx, file };
-  } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
-}
-export async function revertTransaction(root: string, tx: PatchTransaction): Promise<RevertResult> {
-  try {
-    const file = safePath(root, tx.proposal.file);
-    const current = await fs.readFile(file, 'utf8');
-    if (!tx.postimageHash || sha256(current) !== tx.postimageHash) return { ok: false, error: 'REVERT_CONFLICT: current file is not the postimage of this transaction', file };
-    const postSlice = current.slice(tx.proposal.start, tx.proposal.start + tx.proposal.newText.length);
-    if (postSlice !== tx.proposal.newText) return { ok: false, error: 'REVERT_RANGE: postimage range changed', file };
-    const ms = new MagicString(current);
-    if (tx.proposal.newText.length === 0) ms.appendLeft(tx.proposal.start, tx.inverseText);
-    else ms.overwrite(tx.proposal.start, tx.proposal.start + tx.proposal.newText.length, tx.inverseText);
-    await atomicWrite(file, ms.toString());
-    return { ok: true, file };
-  } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
-}
+export const sha256=(text:string)=>createHash('sha256').update(text,'utf8').digest('hex');
+const locks=new Map<string,Promise<void>>();
+async function withFileLock<T>(file:string, work:()=>Promise<T>):Promise<T>{const previous=locks.get(file)||Promise.resolve();let release!:()=>void;const current=new Promise<void>(r=>{release=r});locks.set(file,current);await previous;try{return await work();}finally{release();if(locks.get(file)===current)locks.delete(file);}}
+export async function canonicalPath(root:string,candidate:string):Promise<string>{const rootReal=await fs.realpath(root);const resolved=path.resolve(rootReal,candidate);const parent=path.dirname(resolved);const parentReal=await fs.realpath(parent);const fileName=path.basename(resolved);const canonical=path.join(parentReal,fileName);if(canonical!==rootReal&&!canonical.startsWith(rootReal+path.sep))throw new Error(`PATH_OUTSIDE_TRUSTED_WORKSPACE: ${candidate}`);const stat=await fs.lstat(canonical).catch(()=>null);if(stat?.isSymbolicLink())throw new Error(`SYMLINK_TARGET_REJECTED: ${candidate}`);return canonical;}
+export function makeDiff(file:string,before:string,after:string){return createTwoFilesPatch(file,file,before,after,'before','after',{context:3});}
+async function journal(root:string,entry:Record<string,unknown>){await fs.appendFile(path.join(root,'.ivdni-journal.jsonl'),JSON.stringify(entry)+'\n','utf8');}
+function validateProposal(p:ModificationProposal){if(!p.approved)throw new Error('APPROVAL_REQUIRED: proposal must be explicitly approved');if(!p.id||p.id.length<20)throw new Error('INVALID_TRANSACTION_ID');if(!Number.isInteger(p.start)||!Number.isInteger(p.end)||p.start<0||p.end<p.start)throw new Error('INVALID_SOURCE_RANGE');if(typeof p.newText!=='string'||p.newText.length>1_000_000)throw new Error('INVALID_REPLACEMENT');}
+export async function applyProposal(root:string, proposal:ModificationProposal):Promise<ApplyResult>{let file='';try{validateProposal(proposal);file=await canonicalPath(root,proposal.file);return await withFileLock(file,async()=>{const before=await fs.readFile(file,'utf8');if(sha256(before)!==proposal.preimageHash)return {ok:false,error:'STALE_SOURCE: full-file hash changed before write',file,state:'not_written'};if(before.slice(proposal.start,proposal.end)!==proposal.oldText)return {ok:false,error:'STALE_RANGE: source preimage mismatch',file,state:'not_written'};const txId=randomUUID();const ms=new MagicString(before);if(proposal.newText)ms.overwrite(proposal.start,proposal.end,proposal.newText);else ms.remove(proposal.start,proposal.end);const after=ms.toString();await journal(root,{id:txId,status:'prepared',file,preimageHash:sha256(before),postimageHash:sha256(after)});const tmp=`${file}.ivdni-${txId}.tmp`;try{await fs.writeFile(tmp,after,'utf8');await fs.rename(tmp,file);await fs.utimes(file,new Date(),new Date());}catch(error){await fs.rm(tmp,{force:true});await journal(root,{id:txId,status:'write_failed',file,error:String(error)});return {ok:false,error:`WRITE_FAILED: ${String(error)}`,file,state:'not_written'};}const verified=await fs.readFile(file,'utf8');if(sha256(verified)!==sha256(after)){await journal(root,{id:txId,status:'postimage_mismatch',file});return {ok:false,error:'POSTIMAGE_MISMATCH: source changed after atomic replacement',file,state:'written_unverified'};}const tx:PatchTransaction={id:txId,proposal:{...proposal,id:txId},preimageHash:sha256(before),postimageHash:sha256(after),inverseText:proposal.oldText,journalPath:path.join(root,'.ivdni-journal.jsonl'),appliedAt:new Date().toISOString(),status:'applied'};await fs.writeFile(path.join(root,'.ivdni-last-transaction.json'),JSON.stringify(tx,null,2),'utf8');await journal(root,{id:txId,status:'applied',file,postimageHash:tx.postimageHash});return {ok:true,transaction:tx,file,state:'written_verified'};});}catch(error){return {ok:false,error:error instanceof Error?error.message:String(error),file,state:'not_written'};}}
+export async function revertTransaction(root:string,tx:PatchTransaction):Promise<RevertResult>{let file='';try{file=await canonicalPath(root,tx.proposal.file);return await withFileLock(file,async()=>{const current=await fs.readFile(file,'utf8');if(!tx.postimageHash||sha256(current)!==tx.postimageHash){await journal(root,{id:tx.id,status:'rollback_conflict',file});return {ok:false,error:'REVERT_CONFLICT: current file is not transaction postimage',file,state:'conflicted'};}const ms=new MagicString(current);if(tx.proposal.newText)ms.overwrite(tx.proposal.start,tx.proposal.start+tx.proposal.newText.length,tx.inverseText);else ms.appendLeft(tx.proposal.start,tx.inverseText);const restored=ms.toString();const tmp=`${file}.ivdni-${tx.id}-revert.tmp`;await fs.writeFile(tmp,restored,'utf8');await fs.rename(tmp,file);await fs.utimes(file,new Date(),new Date());const verified=await fs.readFile(file,'utf8');if(sha256(verified)!==tx.preimageHash){await journal(root,{id:tx.id,status:'rollback_postimage_mismatch',file});return {ok:false,error:'ROLLBACK_POSTIMAGE_MISMATCH',file,state:'conflicted'};}await journal(root,{id:tx.id,status:'reverted',file});return {ok:true,file,state:'reverted_verified'};});}catch(error){return {ok:false,error:error instanceof Error?error.message:String(error),file,state:'conflicted'};}}

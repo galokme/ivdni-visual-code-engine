@@ -1,27 +1,27 @@
-# IVDNI Research — VC-001 delivery report
+# IVDNI Research — VC-002 integrity delivery report
 
-## Result
+## Scope and baseline
 
-The independent prototype is runnable at `D:\Manus-Lab\IVDNI-VC-001`. It does not modify `D:\IVDNI-DESKTOP-LAB`; the reference repository remained on `phase-01.5/workbench-capabilities` with its pre-existing working-tree changes.
+VC-002 基于 baseline commit `f5bf733f9f4ddade7cb48a4946cc0d095a9f680b`，工作分支为 `research/vc-002-integrity`。实现和证据均位于独立目录 `D:\Manus-Lab\IVDNI-VC-001`；`D:\IVDNI-DESKTOP-LAB\`、Atelier 主仓库及其他现有项目未修改。
 
-The primary implementation is a serve-only Vite plugin that parses raw TSX with the TypeScript compiler API, injects `data-ivdni-source-id` on host JSX elements, and exposes a local manifest containing the repo-relative file, exact source range, line/column, element kind, and preimage hash. Playwright drives a real Chromium fixture. The edit layer uses original-range MagicString patches, strict hash/range checks, same-directory atomic replacement, and a transaction journal with inverse text. CSS is resolved independently to known source declarations rather than guessed from computed styles.
+## Before / after findings
 
-## Acceptance evidence
+VC-001 的主要完整性问题是录屏使用 predetermined overlay，selection 以 source identity 去重，CSS/JSX 定位和映射边界不足，hash 与 manifest identity 不够严格，且 transaction 缺少完整的 workspace/lock/journal/rollback 保护。VC-002 的录屏现在实际调用 selection、manifest resolution、AST/PostCSS proposal、approval、atomic apply、Chromium HMR、verified rollback 和 lasso；overlay 状态只由真实 operation result 生成。
 
-Run `npm run verify` to perform TypeScript/Vite build followed by the real Chromium workflow. The completed evidence is in [`evidence/demo-result.json`](evidence/demo-result.json). It records successful text, foreground color, background color, spacing, removal, polygon lasso, component-scope warning, unresolved mapping, HMR observations, and `sourceRestored: true`.
+VC-002 进一步分离 DOM runtime instance、JSX source location、shared component definition/invocation scope、manifest revision/document version 与 full-file SHA-256。坐标 click 使用 `elementFromPoint`，lasso 保留每个 rendered instance。CSS 由 PostCSS rule/declaration/source range 解析；TSX 文本和 removal 由 TypeScript AST node range 完成。stale mapping 在 proposal generation 前拒绝，module entry 变化时失效，unresolved/ambiguous target 不静默丢弃。
 
-The lasso result is intentionally deduplicated by source identity. The two rendered `Card` instances share the same component-defined host source locations, and the report records `usageCount: 2`, `affectedInstances: 2`, and `scope: component` before a reusable-component proposal is considered. An unknown element ID returns `unresolved` with no write.
+Transaction service 现在执行 canonical containment、symlink rejection、trusted fixture root、explicit approval、per-file serialization、unique transaction ID、recoverable journal、same-directory atomic replacement、postimage verification 和 conflict-safe rollback。Windows Vite polling watcher 与 content-hash hot-update dedup 让 CSS atomic rollback 也产生可观察 HMR。
 
-Run `npm run record` to create a short browser workflow recording under `evidence/`. The recording is a real Chromium capture with live page selection, source mapping, diff, HMR/revert status, and lasso stages; source mutation itself is demonstrated and verified by `npm run demo`.
+## Machine-generated acceptance
 
-## Research conclusion
+`npm run build` 通过。最终 `npm run demo` 在真实 Chromium 中通过，输出 [`evidence/vc-002-acceptance.json`](evidence/vc-002-acceptance.json)，其中 `ok: true`。它验证：实际 TSX text mutation/HMR/rollback；computed foreground change；CSS background change、HMR 和 button runtime state `Saved` 保持；AST element disappearance/rollback；polygon lasso 返回 12 个 runtime instances 且不按 source ID 去重；stale mapping rejection；invalid path rejection；primary fixture 的 App/CSS full SHA-256 exact restoration；以及不同结构的 `fixture-alt/src/Dashboard.tsx` generalized mutation/HMR/rollback。
 
-Approach A, development-time JSX instrumentation, is the practical system of record because it is explicit and project-owned. Existing `react-dev-inspector` and `code-inspector-plugin` validate attribute-based source metadata, but their editor-launch contracts are not a transactional edit manifest. Approach B, source maps plus React runtime component information, is useful as a fallback and evidence enrichment layer, but React DevTools hooks, Fiber debug fields, and component stacks are version-sensitive and do not guarantee exact JSX identity. Approach C, DOM inspection plus AST/CSS analysis, is required for runtime truth and editing, but DOM classes and computed styles alone cannot prove a unique TSX or CSS source.
+真实执行录屏为 [`evidence/ivdni-vc-002-integrity-workflow.webm`](evidence/ivdni-vc-002-integrity-workflow.webm)。历史 [`evidence/demo-result.json`](evidence/demo-result.json) 和 VC-001 WebM 保留为 baseline evidence，不被新的通过结论冒充。
 
-The selected stack follows the Vite plugin API, Playwright, TypeScript Compiler API, MagicString, PostCSS-compatible source-range discipline, and atomic file replacement. Key references are [Vite plugin API](https://vite.dev/guide/api-plugin.html), [Playwright CDP attachment](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp), [TypeScript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API), [MagicString](https://github.com/Rich-Harris/magic-string), [React source-mapping issue](https://github.com/facebook/react/issues/32574), [React Trace](https://github.com/shaojie-li/web-source-inspect), [Chrome DevTools Protocol DOM](https://chromedevtools.github.io/devtools-protocol/tot/DOM/), and [Chrome DevTools Protocol CSS](https://chromedevtools.github.io/devtools-protocol/tot/CSS/).
+## Remaining unsupported scenarios and integrity defects
 
-## Known limits
+不支持 arbitrary compiled/production site reverse engineering；missing dev metadata、source maps only、fragments、portals、complex repeated lists、prop-passed children、`dangerouslySetInnerHTML`、CSS Modules/CSS-in-JS/generated styles、cascade ambiguity、SSR、shadow DOM、cross-origin frame、external concurrent edits 和 renderer arbitrary IDs 均应 unresolved/ambiguous/unsupported。尚未生产化的完整性事项是 trusted workspace/session identity 与上层 approval UI 的正式接入、多进程 journal recovery、跨进程 lock coordination，以及更广泛的 symlink/junction race hardening；本原型在受控 Windows fixture root 内验证并明确暴露这些边界，没有宣称完成 production safety。
 
-The prototype intentionally does not claim arbitrary compiled-site recovery. Production builds, missing development markers, stale source maps, React private internals, fragments, portals, lists with repeated JSX, children passed through props, `dangerouslySetInnerHTML`, generated CSS, CSS Modules, CSS-in-JS, cascade ambiguity, cross-origin frames, and stale HMR records must be handled by future adapters or returned as explicit unresolved/ambiguous results. The safety invariant is more important than a guessed location.
+## Integration boundary
 
-See [`README.md`](README.md), [`INTEGRATION_NOTES.md`](INTEGRATION_NOTES.md), and [`LICENSES.md`](LICENSES.md) for local startup commands, Atelier boundary notes, and the dependency manifest.
+Atelier 只应通过 `src/shared/contracts.ts` 适配 `VisualSelection`、`ElementIdentity`、`MappingResult`、`ModificationProposal`、`PatchTransaction`、`ApplyResult` 和 `RevertResult`。renderer 返回的 path、offset、replacement、manifest ID 一律不可信；source-edit service 负责 approval、hash、containment、journal 和 rollback。不得修改 `D:\IVDNI-DESKTOP-LAB\` 以集成本原型。

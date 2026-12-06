@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --config vite.config.ts --host 127.0.0.1 --port 4173",
+    "dev": "vite --config vite.config.ts --host 127.0.0.1",
     "build": "tsc --noEmit && vite build --config vite.config.ts",
     "demo": "tsx scripts/demo.ts",
     "verify": "npm run build && npm run demo",
