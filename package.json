@@ -1,0 +1,31 @@
+{
+  "name": "ivdni-visual-to-source-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite.config.ts --host 127.0.0.1 --port 4173",
+    "build": "tsc --noEmit && vite build --config vite.config.ts",
+    "demo": "tsx scripts/demo.ts",
+    "verify": "npm run build && npm run demo",
+    "record": "tsx scripts/record.ts"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "diff": "^7.0.0",
+    "magic-string": "^0.30.17",
+    "playwright": "^1.52.0",
+    "postcss": "^8.5.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  },
+  "devDependencies": {
+    "@types/diff": "^7.0.2",
+    "@types/node": "^22.15.29",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "tsx": "^4.19.4"
+  }
+}
