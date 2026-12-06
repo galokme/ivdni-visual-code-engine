@@ -1,0 +1,13 @@
+:root { font-family: system-ui, sans-serif; color: #202938; background: #eef5f4; }
+body { margin: 0; min-width: 900px; }
+.dashboard { padding: 64px 90px; }
+.masthead { margin-bottom: 38px; }
+.micro-label { color: #007f78; font: 700 11px monospace; letter-spacing: .14em; }
+h1 { margin: 12px 0; font-size: 52px; }
+.tile-list { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 760px; }
+.tile { padding: 24px; border-radius: 18px; background: #ffffff; border: 1px solid #c8d9d7; }
+.tile.teal { border-top: 5px solid #007f78; }
+.tile.violet { border-top: 5px solid #7357c7; }
+.tile-heading { color: #202938; font-size: 27px; }
+.tile-copy { color: #657184; }
+.notice { margin-top: 38px; color: #657184; font: 12px monospace; }

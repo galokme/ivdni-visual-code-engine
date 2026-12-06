@@ -2,8 +2,12 @@ node_modules/
 fixture/dist/
 dist/
 .record-profile/
+.record-profile-vc002/
 fixture/.ivdni-history.json
 *.tmp
+.ivdni-journal.jsonl
+.ivdni-last-transaction.json
+*.ivdni-*.tmp
 .env
 .env.*
 !.env.example
