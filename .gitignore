@@ -1,0 +1,10 @@
+node_modules/
+fixture/dist/
+dist/
+.record-profile/
+fixture/.ivdni-history.json
+*.tmp
+.env
+.env.*
+!.env.example
+evidence/verify.log

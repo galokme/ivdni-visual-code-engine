@@ -1,0 +1,58 @@
+{
+  "startedAt": "2026-12-06T07:21:15.756Z",
+  "steps": [
+    {
+      "name": "text content",
+      "ok": true,
+      "diff": "Index: src/App.tsx\n===================================================================\n--- src/App.tsx\tbefore\n+++ src/App.tsx\tafter\n@@ -1,1 +1,1 @@\n-Visual to source\n\\ No newline at end of file\n+Visual-to-source engine\n\\ No newline at end of file\n"
+    },
+    {
+      "name": "foreground color",
+      "ok": true,
+      "diff": "Index: src/styles.css\n===================================================================\n--- src/styles.css\tbefore\n+++ src/styles.css\tafter\n@@ -1,1 +1,1 @@\n-#142033\n\\ No newline at end of file\n+#b42318\n\\ No newline at end of file\n"
+    },
+    {
+      "name": "background color",
+      "ok": true,
+      "diff": "Index: src/styles.css\n===================================================================\n--- src/styles.css\tbefore\n+++ src/styles.css\tafter\n@@ -1,1 +1,1 @@\n-#fff\n\\ No newline at end of file\n+#fff8e7\n\\ No newline at end of file\n"
+    },
+    {
+      "name": "spacing",
+      "ok": true,
+      "diff": "Index: src/styles.css\n===================================================================\n--- src/styles.css\tbefore\n+++ src/styles.css\tafter\n@@ -1,1 +1,1 @@\n-28px\n\\ No newline at end of file\n+42px\n\\ No newline at end of file\n"
+    },
+    {
+      "name": "remove element",
+      "ok": true,
+      "diff": "Index: src/App.tsx\n===================================================================\n--- src/App.tsx\tbefore\n+++ src/App.tsx\tafter\n@@ -1,1 +0,0 @@\n-<footer className=\"footer-note\"><span className=\"status-dot\" /> Development mapping only · ambiguous cases fail closed</footer>\n\\ No newline at end of file\n"
+    },
+    {
+      "name": "lasso multi-select",
+      "ok": true,
+      "count": 7,
+      "ids": [
+        "adox:5943d2c57274c062",
+        "adox:12250592d779f9a6",
+        "adox:2871a5b9995e0ece",
+        "adox:d24f7a49ce740ebf",
+        "adox:796adb6a6ef96624",
+        "adox:d063a53afc918eda",
+        "adox:5dd79e937998a3b7"
+      ]
+    },
+    {
+      "name": "shared component warning",
+      "ok": true,
+      "component": "Card",
+      "affectedInstances": 2,
+      "usageCount": 2,
+      "scope": "component"
+    }
+  ],
+  "failSafe": {
+    "ambiguous": true,
+    "reason": "No instrumented host element intersected the selection."
+  },
+  "sourceRestored": true,
+  "finishedAt": "2026-12-06T07:21:21.708Z"
+}
