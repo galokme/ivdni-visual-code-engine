@@ -1,31 +1,63 @@
-# ivdni-visual-code-engine
+# IVDNI Visual Code Engine
 
-[中文](README.zh-CN.md) · [Architecture / 技术架构](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Release notes](RELEASE_NOTES.md) · [Audit](OPEN_SOURCE_AUDIT.md)
+[中文](README.zh-CN.md) · [SDK & Agent guide](INTEGRATION_NOTES.md) · [Architecture](ARCHITECTURE.md) · [Verification](docs/verification.md) · [Security](SECURITY.md) · [Release notes](RELEASE_NOTES.md)
 
-Development-time JSX instrumentation maps Chromium selections to controlled React/TypeScript/CSS fixture source, previews patches and supports hash-checked apply/revert.
+**v0.2.0-rc.1** · Local visual editing for React and Vite. Pick a rendered element, inspect the JSX occurrence and matched author styles, then review a unified diff before writing to the project. The editor and CLI use the same transaction service.
 
-## Install and run
+![IVDNI Playground inspecting an alpine field guide](docs/playground.png)
 
-Requires Node.js 22.12+ and npm; no IVDNI main repository or private services required.
+## Try the Playground
+
+Use Node.js 22.12+ and npm on a trusted local machine.
 
 ```sh
-git clone https://github.com/galokme/ivdni-visual-code-engine.git
+git clone --branch v0.2.0-rc.1 https://github.com/galokme/ivdni-visual-code-engine.git
 cd ivdni-visual-code-engine
 npm ci
-npm run build
-npx playwright install chromium
-npm run demo
+npm run dev
 ```
 
-The demo starts its own server on port 4173, modifies the bundled fixture, then reverts it. Keep the fixture unchanged and stop any existing server on that port. Results are generated under `evidence/`. To explore the fixture only, run `npm run dev` and open http://127.0.0.1:4173.
+Open [the editor](http://127.0.0.1:4173/__ivdni/). The root URL serves the application. In **Preview**, save the trail. Switch to **Design**, select the title, edit its text and color, then choose **Review changes**. Inspect both files and apply. The save state should survive Fast Refresh. Use **Undo** to restore the exact previous source. This modifies real files under `fixture/src`.
 
-## Scope and limitations
+Select the duration value to compare an individual call-site literal with a CSS declaration shared by all three statistics. **Source** shows locations, snippets, owner information when available, and computed values. **Copy for AI** copies JSON to the clipboard. The editor never calls a model.
 
-Controlled fixtures only. CSS selectors and shared component edits can affect multiple instances. The current main implementation includes basic symlink rejection but does not provide production-grade race protection, concurrent editing, recovery, arbitrary-site mapping or an approval UI. See SECURITY.md. The recording script is an illustrative walkthrough, not acceptance evidence.
+## Use in another app
 
-## License and release status
+The SDK targets client-rendered React 18/19 with Vite `^6.4.0 || ^7.0.0`. Vite 8 is unverified. Use the checkout containing [PR #2](https://github.com/galokme/ivdni-visual-code-engine/pull/2) for the corrected peer range. The original RC tag still lists Vite 8. Run `npm ci` and `npm pack` in the engine checkout, then install the archive in your trusted app.
 
-Project-owned code: [MIT](LICENSE). Third-party packages and fonts keep their
-original licenses; the root MIT license does not replace them.
-Version 0.1.0 passed its final release gate; see OPEN_SOURCE_AUDIT.md.
-`private: true` intentionally prevents accidental npm publication.
+```sh
+npm install -D /path/to/ivdni-visual-to-source-engine-0.2.0-rc.1.tgz
+npx ivdni serve --write
+```
+
+Visit [the editor on port 5173](http://127.0.0.1:5173/__ivdni/). Omit `--write` for inspection and planning only. Alternatively, include the plugin in your normal Vite config and run your existing dev command. Use one approach per server.
+
+```ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { visualCode } from 'ivdni-visual-to-source-engine/vite'
+
+export default defineConfig({
+  plugins: [visualCode({ write: true }), react()],
+  server: { host: '127.0.0.1' }
+})
+```
+
+This candidate is distributed as source and a packable npm archive. Publication to the npm registry is disabled. See the [integration guide](INTEGRATION_NOTES.md) for type exports, CLI commands, error handling and session boundaries.
+
+## Scope
+
+- Client-rendered JSX/TSX, string children, direct literal props, simple inline string styles, selected CSS properties, CSS Modules, removable JSX children.
+- Matched rules can be overridden. Counts describe the current document. Dynamic expressions, data-backed lists and untraceable props require manual edits.
+- Trusted local HTTP, Vite root base, single server writer. History is memory-only. Read [the limits](ARCHITECTURE.md) before modifying an application.
+
+## Development
+
+```sh
+npx playwright install chromium
+npm test
+```
+
+Tests use an isolated copy of the sample. `npm run build` emits the ESM SDK and declarations in `dist/` and a production sample in `fixture/dist/`. Development editing is excluded from production.
+
+[MIT](LICENSE) for project-owned code and original illustration. [Third-party notices](THIRD_PARTY_NOTICES.md) and [license texts](THIRD_PARTY_LICENSES.md) apply to their respective dependencies. [Contributing](CONTRIBUTING.md).

@@ -1,0 +1,17 @@
+{
+  "id": "ebcd786c-f616-4ffc-ba86-faedc09ef039",
+  "changes": [
+    {
+      "file": "entry.jsx",
+      "beforeHash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+      "afterHash": "dd98f767bfdebfa32adfe0fd98f9c5029d66caaee2cb16e13394fdc1a698faac",
+      "diff": "Index: entry.jsx\n===================================================================\n--- entry.jsx\tbefore\n+++ entry.jsx\tafter\n@@ -1,5 +1,5 @@\n import {createRoot} from 'react-dom/client'\n import styles from './thing.module.css'\n-function Item({name}) { return <h3 className={styles.item} style={{fontSize:'22px'}}>{name}</h3> }\n-function Main(){return <div><Item name=\"North\"/><Item name=\"South\"/></div>}\n+function Item({name}) { return <h3 className={styles.item} style={{fontSize:\"28px\"}}>{name}</h3> }\n+function Main(){return <div><Item name=\"North\"/><Item name={\"New South\"}/></div>}\n createRoot(document.getElementById('root')).render(<Main/>)\n"
+    },
+    {
+      "file": "thing.module.css",
+      "beforeHash": "cd846b8873710f802464649e0e5794546c64ed1d26cd09894d172458adedbce1",
+      "afterHash": "aadca31a995aef0f3935181160a1abbea1d1c7e557adb17c38d776d6c2760aa0",
+      "diff": "Index: thing.module.css\n===================================================================\n--- thing.module.css\tbefore\n+++ thing.module.css\tafter\n@@ -1,2 +1,2 @@\n-.item {padding: 8px; color: #004466;}\n+.item {padding: 8px; color: #543210;}\n @media(max-width:500px){.item{color: #e55432;}}\n"
+    }
+  ]
+}
