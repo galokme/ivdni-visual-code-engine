@@ -1,16 +1,33 @@
 # Architecture / 技术架构
 
-`vite.config.ts` instruments host JSX during development and exposes a source
-manifest. `src/engine/selection.ts` reads Chromium DOM geometry and resolves IDs.
-`src/engine/proposals.ts` creates fixture-specific text/CSS proposals.
-`src/engine/transaction.ts` checks hashes/ranges, writes via same-directory rename,
-and verifies the postimage before reverting. `src/shared/contracts.ts` defines
-these boundaries. `scripts/demo.ts` exercises the controlled fixture end to end.
-The production build contains the fixture UI, not a deployable editing service.
+## Starting point and design decisions
 
-Data flow: browser selection → manifest → proposal/diff → apply → reload → revert.
-Browser data is untrusted. Use only a trusted, single-user local fixture without
-symlinks or concurrent writers. Path and symlink checks are not a race-proof filesystem sandbox.
+In v0.1 the Vite transform appended JSX IDs to a process-wide map, emitted no source map, and exposed absolute paths. Proposals chose a stylesheet and selectors by tag, searched for closing tags as strings and assumed two shared instances. The demo reloaded the page. A single journal entry could not express a multi-file change. Phase 02 replaces those paths, including the illustrative recording script.
 
-开发插件生成源码标记，选择器读取 DOM，提案模块生成 diff，事务模块校验后写入和撤销。
-仅开发模式暴露源码 manifest；生产构建是示例 UI。当前边界不是生产文件系统沙箱。
+| Reference examined | Decision in this implementation |
+| --- | --- |
+| [React Grab 0.2.0](https://www.npmjs.com/package/react-grab/v/0.2.0), public types for element context, copy and source | JSON selection works from a browser, clipboard or process. No model or hosted agent service is required. |
+| [React DevTools inline 8.0.0](https://www.npmjs.com/package/react-devtools-inline/v/8.0.0), backend host lookup and debug ownership | Read host Fiber ancestry as optional instance evidence. Source locations come from the transformed AST. No global React hook replacement. |
+| [Code Inspector core 2.0.9](https://www.npmjs.com/package/@code-inspector/core/v/2.0.9), path, row and column attributes | Store an opaque ID on each host. Only the local index maps IDs to relative source coordinates. |
+| [Vite plugin API](https://vite.dev/guide/api-plugin.html), [Vite HMR](https://vite.dev/guide/api-hmr.html), Vite 6 dev client | Run before React transforms, keep each file's current entries, let the dev server own refresh and report actual after-update events. |
+| [TypeScript compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API), [MagicString](https://github.com/Rich-Harris/magic-string), [Source Map](https://tc39.es/ecma426/) | Trace unchanged source characters through development instrumentation. Author edits always use original UTF-16 ranges. |
+| [PostCSS](https://postcss.org/api/), [CDP CSS domain](https://chromedevtools.github.io/devtools-protocol/tot/CSS/#method-getMatchedStylesForNode) | Parse declarations at the author layer. Resolve selectors in the live CSSOM and independently compare a matched rule with Chromium's inspector in the acceptance test. |
+
+## Pipeline
+
+1. **Transform** · [src/vite.ts](src/vite.ts) runs only in serve mode. The early transform hook checks client files under the Vite root. Inputs must equal the on-disk UTF-8 source. The 1 MiB limit, query filtering, file invalidation and indexed lookups avoid processing dependency trees and stale module variants.
+2. **Index** · [src/source.ts](src/source.ts) parses JSX/TSX and CSS. A location carries a relative path, file digest, zero-based half-open range and one-based line and column. A site ID derives from path, digest and start offset. Characters inserted by the transform are accompanied by a high-resolution map. Ordinary hosts get a data attribute. Component call wrappers return the original React element and associate its props object with the call site in a WeakMap. CSS rules carry a reserved development custom property so a hashed CSS Modules selector can map back to its source.
+3. **Resolve** · [src/browser.ts](src/browser.ts) identifies the DOM node, mounted peers, Fiber ancestor frames and any known JSX call. Direct prop controls require an eligible parameter expression, matching runtime text and a literal at the identified invocation. Matched author rules are collected from accessible active sheets, including media, supports and layer blocks. Each declaration records its computed value separately. Multiple matching declarations can coexist.
+4. **Preview** · [src/ui](src/ui) hosts the app in a same-origin iframe. Temporary changes use text nodes, inline declarations or CSSOM rules. They are discarded before a write. Removal previews hide the element and actual deletion can reflow the page. Review presents per-file unified diffs and match counts. The preview cannot predict every side effect of a prop being reused elsewhere.
+5. **Commit** · [src/engine.ts](src/engine.ts) accepts indexed target IDs and values. It checks file hashes, edits disjoint ranges in reverse order, reparses results and computes diffs over entire files. Up to 32 edits and 2,097,152 source code units per plan. The service keeps ten pending plans and twenty undo levels. Only the server's stored plan can be applied. The serialized writer checks all files before the first write, compares each preimage again before same-directory rename, preserves ordinary permissions and attempts compensating writes in reverse order on failure. Undo checks postimages. Redo checks preimages. New edits clear redo.
+6. **Observe** · Vite's file watcher drives refresh. An after-update event and DOM mutations refresh the selection. A successful write confirms file changes only. The acceptance test verifies actual text, computed colors, an unchanged browser sentinel and retained React state. A server restart drops pending plans and history.
+
+## Boundaries
+
+- Client-rendered local React 18/19 on Vite with base `/`, HTTP and a same-origin frame. Vite 6 and 7 are exercised. Vite 8 is unverified. SSR, arbitrary deployed sites, cross-origin frames, portals across documents, shadow roots, custom renderers and source changes made by earlier plugins are outside the verified scope.
+- Private Fiber fields and props identity can disappear with wrappers, cloning, HOCs, memoization or React upgrades. Instance ordering can change. The editor does not synthesize instance overrides for a shared literal. Generated lists can share one call site. Match counts exclude future, hidden-route and unmounted uses and do not measure inherited effects.
+- Literal text, simple string-valued style entries, direct string props and removable nested hosts only. No general data flow, dynamic JSX rewriting, numeric style editing, Tailwind class generation, CSS-in-JS or preprocessor source reconstruction. Some CSS values are rejected to prevent arbitrary rule injection. The browser checks CSS support. API clients should validate property semantics too.
+- Matched CSS is a set of candidates. A computed result can involve inheritance, variables, specificity, layers and animations. Duplicate properties within one rule are skipped. The engine does not identify every cascade winner. Full-document selector counts and owner walks can be expensive on very large pages.
+- Best-effort multi-file compensation cannot survive a process crash or exclude other processes. Keep a version-controlled workspace. See [security](SECURITY.md) and [integration](INTEGRATION_NOTES.md).
+
+中文摘要：Vite 在 React 转换前建立文件索引。DOM 节点标记映射到 JSX 位置，组件调用依靠 props 对象身份及运行时信息辅助判断，CSS 通过开发期规则标记回溯 PostCSS 声明。浏览器提供匹配范围和计算值，服务端重新核对文件、生成 Diff、串行写入并保存可撤销的前后镜像。遇到无法静态确定的来源时需手工判断。内存历史无法跨进程恢复，多文件写入不具备数据库级原子性。

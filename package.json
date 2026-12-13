@@ -1,36 +1,77 @@
 {
   "name": "ivdni-visual-to-source-engine",
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --config vite.config.ts --host 127.0.0.1 --port 4173",
-    "build": "tsc --noEmit && vite build --config vite.config.ts && node scripts/copy-notices.mjs",
-    "demo": "tsx scripts/demo.ts",
-    "verify": "npm run build && npm run demo",
-    "record": "tsx scripts/record.ts",
-    "test:security": "tsx scripts/security-check.ts"
+    "build:sdk": "tsc -p tsconfig.sdk.json",
+    "dev": "npm run build:sdk && vite --host 127.0.0.1 --port 4173",
+    "build": "npm run build:sdk && tsc --noEmit && vite build && node scripts/copy-notices.mjs",
+    "prepack": "npm run build:sdk",
+    "test:security": "tsx --test tests/core.test.ts",
+    "demo": "npm run build:sdk && tsx tests/browser.ts",
+    "verify": "npm run build && tsx tests/browser.ts",
+    "test": "npm run test:security && npm run verify"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "^4.4.1",
     "diff": "^9.0.0",
     "magic-string": "^0.30.17",
-    "playwright": "^1.52.0",
     "postcss": "^8.5.3",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "typescript": "^5.8.3",
-    "vite": "^6.3.5"
+    "typescript": "^5.8.3"
   },
   "devDependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@types/diff": "^7.0.2",
     "@types/node": "^22.15.29",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
-    "tsx": "^4.19.4"
+    "@vitejs/plugin-react": "^4.4.1",
+    "playwright": "^1.52.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tsx": "^4.19.4",
+    "vite": "^6.3.5"
   },
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"
+  },
+  "description": "Local visual source editor for React and Vite with reviewable transactions",
+  "bin": {
+    "ivdni": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "src/ui",
+    "LICENSE",
+    "ARCHITECTURE.md",
+    "README.zh-CN.md",
+    "THIRD_PARTY_LICENSES.md",
+    "THIRD_PARTY_NOTICES.md",
+    "SECURITY.md",
+    "INTEGRATION_NOTES.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
+    }
+  },
+  "peerDependencies": {
+    "playwright": ">=1.52.0",
+    "vite": "^6.4.0 || ^7.0.0 || ^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   }
 }

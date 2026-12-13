@@ -1,0 +1,143 @@
+{
+  "site": {
+    "id": "c63a3aef3fd936d76bc8c1bf-115",
+    "tag": "h3",
+    "file": "entry.jsx",
+    "hash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+    "start": 115,
+    "end": 180,
+    "line": 3,
+    "column": 32,
+    "snippet": "<h3 className={styles.item} style={{fontSize:'22px'}}>{name}</h3>",
+    "targets": [
+      {
+        "file": "entry.jsx",
+        "hash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+        "start": 160,
+        "end": 166,
+        "line": 3,
+        "column": 77,
+        "kind": "inline",
+        "field": "font-size",
+        "id": "c63a3aef3fd936d76bc8c1bf-115:0",
+        "value": "22px"
+      }
+    ],
+    "component": "Item",
+    "binding": "name"
+  },
+  "instance": 2,
+  "count": 2,
+  "owners": [
+    {
+      "name": "Item",
+      "call": {
+        "id": "c63a3aef3fd936d76bc8c1bf-231",
+        "tag": "Item",
+        "file": "entry.jsx",
+        "hash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+        "start": 231,
+        "end": 251,
+        "line": 4,
+        "column": 49,
+        "snippet": "<Item name=\"South\"/>",
+        "targets": [
+          {
+            "file": "entry.jsx",
+            "hash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+            "start": 242,
+            "end": 249,
+            "line": 4,
+            "column": 60,
+            "kind": "prop",
+            "field": "name",
+            "id": "c63a3aef3fd936d76bc8c1bf-231:0",
+            "value": "South"
+          }
+        ],
+        "component": "Main"
+      }
+    },
+    {
+      "name": "Main",
+      "call": {
+        "id": "c63a3aef3fd936d76bc8c1bf-310",
+        "tag": "Main",
+        "file": "entry.jsx",
+        "hash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+        "start": 310,
+        "end": 317,
+        "line": 5,
+        "column": 52,
+        "snippet": "<Main/>",
+        "targets": []
+      }
+    }
+  ],
+  "text": "South",
+  "bounds": {
+    "x": 8,
+    "y": 72,
+    "width": 1264,
+    "height": 42
+  },
+  "controls": [
+    {
+      "file": "entry.jsx",
+      "hash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+      "start": 160,
+      "end": 166,
+      "line": 3,
+      "column": 77,
+      "kind": "inline",
+      "field": "font-size",
+      "id": "c63a3aef3fd936d76bc8c1bf-115:0",
+      "value": "22px",
+      "matches": 2,
+      "computed": "22px"
+    },
+    {
+      "file": "entry.jsx",
+      "hash": "f6de8c39eabf9c406fe570f667742f8248d4a50f19bdc94fe34f41b2e25c542f",
+      "start": 242,
+      "end": 249,
+      "line": 4,
+      "column": 60,
+      "kind": "prop",
+      "field": "name",
+      "id": "c63a3aef3fd936d76bc8c1bf-231:0",
+      "value": "South",
+      "matches": 1
+    },
+    {
+      "file": "thing.module.css",
+      "hash": "cd846b8873710f802464649e0e5794546c64ed1d26cd09894d172458adedbce1",
+      "start": 16,
+      "end": 19,
+      "line": 1,
+      "column": 17,
+      "kind": "css",
+      "field": "padding",
+      "id": "33a58ce72ff53d942b2d201e-0:0",
+      "value": "8px",
+      "selector": "._item_150z6_1",
+      "matches": 2,
+      "computed": "8px"
+    },
+    {
+      "file": "thing.module.css",
+      "hash": "cd846b8873710f802464649e0e5794546c64ed1d26cd09894d172458adedbce1",
+      "start": 28,
+      "end": 35,
+      "line": 1,
+      "column": 29,
+      "kind": "css",
+      "field": "color",
+      "id": "33a58ce72ff53d942b2d201e-0:1",
+      "value": "#004466",
+      "selector": "._item_150z6_1",
+      "matches": 2,
+      "computed": "rgb(0, 68, 102)"
+    }
+  ]
+}

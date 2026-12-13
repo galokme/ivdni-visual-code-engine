@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>IVDNI · Visual Code</title>
+    <link rel="stylesheet" href="./ui.css" />
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="#6546eb">
+          <path d="M0 5h7l5 11-3 8zm10 0h7l2 5-4 8zm11 0h7l-9 19h-7z" /></svg
+        >IVDNI<span>/</span><b>Visual Code</b>
+      </div>
+      <div class="segment">
+        <button id="design" class="active"><i data-icon="cursor"></i>Design</button
+        ><button id="preview"><i data-icon="play"></i>Preview</button>
+      </div>
+      <nav>
+        <button id="undo" title="Undo" aria-label="Undo" disabled><i data-icon="undo"></i></button
+        ><button id="redo" title="Redo" aria-label="Redo" disabled><i data-icon="redo"></i></button
+        ><button id="copy" class="outline" disabled><i data-icon="copy"></i>Copy for AI</button>
+      </nav>
+    </header>
+    <main>
+      <aside id="left">
+        <h2><i data-icon="layers"></i>Layers<span id="total"></span></h2>
+        <div class="search">
+          <i data-icon="search"></i
+          ><input type="search" placeholder="Filter layers" aria-label="Filter layers" id="filter" />
+        </div>
+        <div id="tree"></div>
+      </aside>
+      <section id="workspace">
+        <div id="bar">
+          <button id="layers" title="Toggle layers" aria-label="Toggle layers">
+            <i data-icon="panel"></i>
+          </button>
+          <div id="devices">
+            <button class="active" data-size="0" title="Fit canvas" aria-label="Fit canvas">
+              <i data-icon="desktop"></i></button
+            ><button data-size="768" title="Tablet" aria-label="Tablet">
+              <i data-icon="tablet"></i></button
+            ><button data-size="390" title="Phone" aria-label="Phone"><i data-icon="phone"></i></button
+            ><span id="size"></span>
+          </div>
+          <button id="reload" title="Reload app" aria-label="Reload app">
+            <i data-icon="reload"></i>
+          </button>
+        </div>
+        <div id="stage">
+          <div id="window">
+            <iframe title="Application"></iframe>
+            <div id="highlight" hidden><small></small><em></em><em></em><em></em><em></em></div>
+            <div id="hover" hidden></div>
+          </div>
+        </div>
+      </section>
+      <aside id="right">
+        <div id="tabs">
+          <button class="active" id="inspect">Inspect</button><button id="source">Source</button
+          ><button id="history">History</button>
+        </div>
+        <div id="panel"></div>
+        <div id="actions">
+          <button class="primary" disabled id="review"><i data-icon="diff"></i>Review changes</button
+          ><button id="reset" hidden>Discard</button>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <div><span class="dot"></span><span id="status" role="status">Connecting…</span></div>
+      <div id="location"></div>
+      <div id="access"></div>
+    </footer>
+    <dialog>
+      <h2>Review changes<button id="close" aria-label="Close">×</button></h2>
+      <div id="summary"></div>
+      <div id="diff"></div>
+      <div id="confirm">
+        <button id="back">Back to editor</button
+        ><button id="apply" class="primary">Apply to source</button>
+      </div>
+    </dialog>
+    <script type="module" src="./ui.js"></script>
+  </body>
+</html>

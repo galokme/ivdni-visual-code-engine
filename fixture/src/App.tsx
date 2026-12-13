@@ -1,29 +1,27 @@
 import { useState } from 'react';
-type CardProps = { title: string; tone: 'blue' | 'orange'; detail: string };
-function Card({ title, tone, detail }: CardProps) {
-  const [liked, setLiked] = useState(false);
-  return (
-    <article className={`card ${tone}`}>
-      <div className="card-kicker">CONTROLLED FIXTURE</div>
-      <h2 className="card-title">{title}</h2>
-      <p className="card-detail">{detail}</p>
-      <button className="card-button" onClick={() => setLiked(!liked)}>{liked ? 'Saved' : 'Save card'}</button>
-    </article>
-  );
-}
+import { Stat } from './Stat';
+
 export function App() {
+  const [saved, setSaved] = useState(false);
   return (
-    <main className="app-shell">
-      <header className="hero">
-        <span className="eyebrow">IVDNI / VC-001</span>
-        <h1>Visual to source</h1>
-        <p className="hero-copy">Select a rendered element, resolve its source range, preview a patch, apply it, observe HMR, then revert.</p>
+    <main className="guide">
+      <header className="topline">
+        <div className="brand">Ridgeline</div>
+        <button className="save" aria-pressed={saved} onClick={() => setSaved(!saved)}>
+          {saved ? 'Saved' : 'Save trail'}
+        </button>
       </header>
-      <section className="card-grid" aria-label="Reusable cards">
-        <Card title="First instance" tone="blue" detail="Instance-level edits target only this JSX occurrence." />
-        <Card title="Second instance" tone="orange" detail="Component-level edits must warn that both cards share one definition." />
+      <section className="poster">
+        <div className="region">Northern Italy</div>
+        <h1 className="title">Dolomites</h1>
+        <p className="subtitle">An alpine traverse along the Alta Via 1.</p>
+        <div className="coordinates">46°25′ N &nbsp; 11°51′ E</div>
       </section>
-      <footer className="footer-note"><span className="status-dot" /> Development mapping only · ambiguous cases fail closed</footer>
+      <section className="stats" aria-label="Trail information">
+        <Stat label="Distance" value="120 km" />
+        <Stat label="Duration" value="10 days" />
+        <Stat label="Difficulty" value="Advanced" />
+      </section>
     </main>
   );
 }

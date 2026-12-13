@@ -1,0 +1,11 @@
+{
+  "chromium": "159.0.8154.6",
+  "steps": [
+    "cross-origin session and unauthenticated RPC denied",
+    "instance 2/3: Stat.tsx → App.tsx value prop + 3 CSS matches",
+    "CDP matched author rule agrees with the indexed CSS source",
+    "UI preview → 2-file diff → apply → undo → redo → undo, HMR events 8, document and Saved state retained",
+    "SDK single call-site edit and rollback",
+    "390px viewport, source and history, original bytes restored, zero page errors"
+  ]
+}

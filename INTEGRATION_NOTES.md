@@ -1,4 +1,76 @@
-# Integration boundaries
+# Integrating the engine / 接入指南
 
-Use the typed contracts in `src/shared/contracts.ts` only within trusted local fixtures.
-No main product integration is included. See ARCHITECTURE.md and SECURITY.md.
+Install the archive and start the server as shown in [README](README.md). The editor accepts a same-origin route such as `/__ivdni/?path=/products`. Open the app or run `inspect` before querying the manifest. Only modules requested by Vite have entries.
+
+## SDK
+
+| Export | Purpose |
+| --- | --- |
+| `ivdni-visual-to-source-engine` | Node ESM. `connect(url)`, `Engine`, `instrument` and public types |
+| `ivdni-visual-to-source-engine/vite` | `visualCode({ write?: boolean })` for Vite's dev server |
+| `ivdni-visual-to-source-engine/browser` | `createInspector(manifest)`, `hit(document,x,y)`, `lasso(document,points)`, `connect` and types |
+
+In a development-only browser integration, use the same origin. Avoid bundling a client into your production app.
+
+```ts
+import { connect, createInspector, hit } from 'ivdni-visual-to-source-engine/browser'
+
+const api = await connect(location.href)
+const inspector = createInspector(await api.manifest())
+const el = hit(document, 200, 250)
+if (el) {
+  const selection = inspector.inspect(el)
+  console.table(selection.controls)
+}
+```
+
+A selection contains the host site, 1-based DOM occurrence, total host count, bounds, owner frames, and controls. A control includes the target ID, relative file, SHA-256, half-open UTF-16 range, field, value, kind and match count. The selector, computed value and priority are present when relevant. A `prop` can refer to a different file than the host. Reinspect after edits. The instance number is a snapshot of document order.
+
+## Agent workflow
+
+The CLI prints JSON on success for data commands. Errors go to stderr with a nonzero status. `inspect` launches a fresh Chromium context, expects one visible selector and requires the optional Playwright peer. For an existing signed-in or interactive session, use the browser SDK or the editor's **Copy for AI** command.
+
+From the engine checkout with `npm run dev` running, use a second terminal.
+
+```sh
+npx playwright install chromium
+node dist/cli.js inspect '.stat:nth-child(2) strong' --url http://127.0.0.1:4173 > selection.json
+```
+
+Save the following as `proposal.mjs` next to `selection.json` and run `node proposal.mjs`. When using the installed package in another app, change the port and selector to match the app.
+
+```js
+import { readFile } from 'node:fs/promises'
+import { connect } from 'ivdni-visual-to-source-engine'
+
+const selection = JSON.parse(await readFile('selection.json', 'utf8'))
+const target = selection.controls.find(c => c.kind === 'prop' && c.field === 'value')
+if (!target || target.matches !== 1) throw Error('Check scope manually')
+const api = await connect('http://127.0.0.1:4173')
+const plan = await api.plan([{ target: target.id, value: '8 days' }])
+console.log(plan.id, plan.changes.map(c => c.diff).join('\n'))
+```
+
+After reviewing the diff, pass the printed ID to `api.apply(id)` or use the CLI. A plan authorizes only its stored images. Agents should verify the rendered result, then use `api.undo(id)` on a failed acceptance check. `api.history()` returns the undo and redo stacks, with the latest entry last.
+
+```sh
+node dist/cli.js apply "$ID" --url http://127.0.0.1:4173
+node dist/cli.js history --url http://127.0.0.1:4173
+node dist/cli.js undo "$ID" --url http://127.0.0.1:4173
+node dist/cli.js redo "$ID" --url http://127.0.0.1:4173
+```
+
+In an installed project substitute `npx ivdni` for `node dist/cli.js`. The default URL is `http://127.0.0.1:5173`. Use `ivdni plan -` with a JSON array of `{target,value}` on stdin, or pass the JSON as one quoted argument. `remove` takes an empty value. The manifest and history can contain source excerpts. Treat them as project data.
+
+## Errors and retries
+
+| Error | Response |
+| --- | --- |
+| `UNKNOWN_OR_STALE_TARGET`, `STALE_SOURCE`, `UNMAPPED_OR_STALE` | Wait for HMR, inspect again, regenerate the diff. |
+| `CONFLICT`, `WRITE_CONFLICT` | Inspect external changes. Never blindly retry an overwrite. |
+| `STALE_TRANSACTION` | Check history and server lifetime. Undo and redo operate on stack tops. |
+| `READ_ONLY` | The current server permits review only. |
+| `OVERLAPPING_EDITS` | Separate parent deletion from edits to its descendants. |
+| `RECOVERY_REQUIRED` | Compensating write failed. Inspect the listed files against version control. |
+
+中文提示：按“选择 → 检查影响范围 → 生成提案 → 审阅 → 应用 → 核对页面”的顺序集成。事务 ID 由服务端生成，不能提交自定义文件路径或字节范围。跨文件冲突时保留外部修改，重新定位。浏览器 SDK 支持当前页面，CLI 的 inspect 会启动全新浏览器上下文。
