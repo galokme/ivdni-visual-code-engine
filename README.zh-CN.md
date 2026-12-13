@@ -2,7 +2,7 @@
 
 [English](README.md) · [SDK 和 Agent 接入](INTEGRATION_NOTES.md) · [技术架构](ARCHITECTURE.md) · [验证记录](docs/verification.md) · [安全边界](SECURITY.md)
 
-**v0.2.0-rc.1** 面向本地 React/Vite 项目。选中真实 DOM 后，可以查看组件实例、JSX 位置、样式声明及计算值，在预览区调整内容与样式，审阅 Diff 后写入源文件。
+**v0.2.0** 面向本地 React/Vite 项目。选中真实 DOM 后，可以查看组件实例、JSX 位置、样式声明及计算值，在预览区调整内容与样式，审阅 Diff 后写入源文件。
 
 ![Playground 实际运行截图](docs/playground.png)
 
@@ -11,7 +11,7 @@
 需要 Node.js 22.12+ 和 npm。
 
 ```sh
-git clone --branch v0.2.0-rc.1 https://github.com/galokme/ivdni-visual-code-engine.git
+git clone --branch v0.2.0 https://github.com/galokme/ivdni-visual-code-engine.git
 cd ivdni-visual-code-engine
 npm ci
 npm run dev
@@ -25,10 +25,10 @@ npm run dev
 
 ## 接入已有项目
 
-适用于客户端渲染的 React 18/19 和 Vite `^6.4.0 || ^7.0.0`。Vite 8 未验证。原 RC 标签仍声明兼容 Vite 8，请使用包含 [PR #2](https://github.com/galokme/ivdni-visual-code-engine/pull/2) 修正的源码打包。在引擎目录执行 `npm ci` 和 `npm pack`，然后在目标项目中运行以下命令。将示例路径换成刚生成的压缩包路径。
+适用于客户端渲染的 React 18/19 和 Vite `^6.4.0 || ^7.0.0`。Vite 8 未验证。在引擎目录执行 `npm ci` 和 `npm pack`，然后在目标项目中运行以下命令。将示例路径换成刚生成的压缩包路径。
 
 ```sh
-npm install -D /path/to/ivdni-visual-to-source-engine-0.2.0-rc.1.tgz
+npm install -D /path/to/ivdni-visual-to-source-engine-0.2.0.tgz
 npx ivdni serve --write
 ```
 
@@ -40,4 +40,4 @@ npx ivdni serve --write
 
 执行 `npx playwright install chromium` 后运行 `npm test`。浏览器测试在临时项目中进行，运行证据写入 `evidence/`。生产构建仅包含样例应用，SDK 与类型声明单独输出至 `dist/`。
 
-自有代码和原创插图使用 [MIT](LICENSE)。[第三方声明](THIRD_PARTY_NOTICES.md) 和 [原始许可证](THIRD_PARTY_LICENSES.md) 继续适用。本候选版未发布到 npm。
+自有代码和原创插图使用 [MIT](LICENSE)。[第三方声明](THIRD_PARTY_NOTICES.md) 和 [原始许可证](THIRD_PARTY_LICENSES.md) 继续适用。本版本未发布到 npm。

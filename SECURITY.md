@@ -1,6 +1,6 @@
 # Security / 安全策略
 
-This candidate is for trusted local projects and a single developer. Start on loopback, keep the HTTP server private, and use `--write` or `visualCode({ write: true })` only when you intend to edit real files. The bundled Playground enables writes to its sample. The reusable plugin defaults to read-only.
+This release is for trusted local projects and a single developer. Start on loopback, keep the HTTP server private, and use `--write` or `visualCode({ write: true })` only when you intend to edit real files. The bundled Playground enables writes to its sample. The reusable plugin defaults to read-only.
 
 The service checks loopback address, host, available origin and fetch metadata, session header, request size, command name and indexed target. A browser from another origin cannot use the normal session bootstrap. Same-origin scripts and local processes can obtain the session token. They can apply plans without using the editor's review button when writes are enabled. This is a trust boundary, not user authentication. Never proxy, tunnel or expose the server. Running Vite loads project code.
 

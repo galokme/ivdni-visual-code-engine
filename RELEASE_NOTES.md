@@ -1,3 +1,18 @@
+# v0.2.0 · 2026-12-13
+
+IVDNI Visual Code Engine v0.2.0 brings visual source editing to local React/Vite projects.
+
+- Inspect JSX and TSX locations, component instances and matched styles, including CSS Modules.
+- Preview edits in the Playground, review multi-file diffs and apply, undo or redo changes.
+- Integrate via the ESM SDK, TypeScript declarations, Vite plugin and JSON CLI.
+- Includes PR #2 and the Vite compatibility correction in 780845f. The original v0.2.0-rc.1 tag is unchanged.
+
+Use Node.js 22.12+, React 18/19 and Vite `^6.4.0 || ^7.0.0`. Vite 8 remains unverified. Editing is for trusted local projects. The reusable plugin defaults to read-only. History lasts for the server session.
+
+Download the SDK archive and verify it against SHA256SUMS. Install it in your app with `npm install -D ./ivdni-visual-to-source-engine-0.2.0.tgz`. No npm registry publication.
+
+[中文安装指南](https://github.com/galokme/ivdni-visual-code-engine/blob/v0.2.0/README.zh-CN.md) · [SDK and CLI](https://github.com/galokme/ivdni-visual-code-engine/blob/v0.2.0/INTEGRATION_NOTES.md) · [Known limits](https://github.com/galokme/ivdni-visual-code-engine/blob/v0.2.0/ARCHITECTURE.md#boundaries)
+
 # v0.2.0-rc.1 · Phase 02
 
 Release candidate for local React/Vite projects. See [setup](README.md), [API and CLI](INTEGRATION_NOTES.md), [verification evidence](docs/verification.md) and [known limits](ARCHITECTURE.md).
