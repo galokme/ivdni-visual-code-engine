@@ -27,5 +27,5 @@ Controlled fixtures only. CSS selectors and shared component edits can affect mu
 
 Project-owned code: [MIT](LICENSE). Third-party packages and fonts keep their
 original licenses; the root MIT license does not replace them.
-Version 0.1.0 is prepared; publication is blocked until server-side history clearance.
+Version 0.1.0 passed its final release gate; see OPEN_SOURCE_AUDIT.md.
 `private: true` intentionally prevents accidental npm publication.

@@ -1,14 +1,12 @@
-# v0.1.0 — prepared, unreleased / 待发布
+# v0.1.0
 
-First planned open-source release of `ivdni-visual-code-engine`.
+First open-source release of the independent ivdni-visual-code-engine research tool.
 
-- Controlled visual selection, source mapping, patch previews and apply/revert demonstration.
-- MIT for project-owned code; original dependency and font licenses retained.
-- Bilingual setup, architecture, contributing and security documentation.
-- Removed machine-specific setup instructions and current internal handoff material.
+- Controlled visual selection, source mapping, patch previews, hash-checked apply/revert and local security checks.
+- MIT for project-owned code; original third-party and font licenses retained.
+- Bilingual installation/examples, architecture, contributing and security guidance.
+- Original development history retained with targeted privacy and asset cleanup.
+- Owner disclosure consent and final GO recorded in OPEN_SOURCE_AUDIT.md.
 
-Known limitations are documented in README and SECURITY.md. See OPEN_SOURCE_AUDIT.md for this snapshot’s release gate. The v0.1.0 tag is pending final GO; no GitHub Release, npm package or visibility
-change is created. Run README verification from a fresh
-checkout, review third-party notices, then tag the approved commit `v0.1.0`.
-
-本版本基于原仓库的定向清理历史；最终 GO 前不公开或打发行标签。
+Existing CI passed; finalization changes documentation only. Experimental local
+research limitations remain as documented in README and SECURITY.md.

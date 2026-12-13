@@ -26,4 +26,4 @@ demo 自行启动 4173 端口服务，修改并撤销自带 fixture；先停止�
 ## 许可证与版本
 
 自有代码采用 [MIT](LICENSE)，第三方依赖及字体仍遵循原始许可证。
-v0.1.0 已准备，服务器历史清理闭环前不公开。private: true 用于避免意外发布 npm 包。
+v0.1.0 最终发行门禁已通过，详见 OPEN_SOURCE_AUDIT.md。private: true 用于避免意外发布 npm 包。
