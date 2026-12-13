@@ -25,7 +25,7 @@ npm run dev
 
 ## 接入已有项目
 
-在引擎目录执行 `npm pack`，然后在目标 React/Vite 项目中运行以下命令。将示例路径换成刚生成的压缩包路径。
+适用于客户端渲染的 React 18/19 和 Vite `^6.4.0 || ^7.0.0`。Vite 8 未验证。原 RC 标签仍声明兼容 Vite 8，请使用包含 [PR #2](https://github.com/galokme/ivdni-visual-code-engine/pull/2) 修正的源码打包。在引擎目录执行 `npm ci` 和 `npm pack`，然后在目标项目中运行以下命令。将示例路径换成刚生成的压缩包路径。
 
 ```sh
 npm install -D /path/to/ivdni-visual-to-source-engine-0.2.0-rc.1.tgz

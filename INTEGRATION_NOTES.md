@@ -30,6 +30,8 @@ A selection contains the host site, 1-based DOM occurrence, total host count, bo
 
 The CLI prints JSON on success for data commands. Errors go to stderr with a nonzero status. `inspect` launches a fresh Chromium context, expects one visible selector and requires the optional Playwright peer. For an existing signed-in or interactive session, use the browser SDK or the editor's **Copy for AI** command.
 
+In a consumer project, only `ivdni inspect` needs Playwright. Install the optional peer in that project with `npm install -D "playwright@^1.52.0"`, then run `npx playwright install chromium`. The engine checkout already includes Playwright as a dev dependency.
+
 From the engine checkout with `npm run dev` running, use a second terminal.
 
 ```sh

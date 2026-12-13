@@ -23,7 +23,7 @@ Select the duration value to compare an individual call-site literal with a CSS 
 
 ## Use in another app
 
-Run `npm pack` in this checkout. Install the resulting archive in a trusted React/Vite app.
+The SDK targets client-rendered React 18/19 with Vite `^6.4.0 || ^7.0.0`. Vite 8 is unverified. Use the checkout containing [PR #2](https://github.com/galokme/ivdni-visual-code-engine/pull/2) for the corrected peer range. The original RC tag still lists Vite 8. Run `npm ci` and `npm pack` in the engine checkout, then install the archive in your trusted app.
 
 ```sh
 npm install -D /path/to/ivdni-visual-to-source-engine-0.2.0-rc.1.tgz
