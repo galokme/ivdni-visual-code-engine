@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { lstatSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import MagicString from 'magic-string';
@@ -10,6 +11,12 @@ export function safePath(root: string, candidate: string): string {
   const resolvedRoot = path.resolve(root);
   const resolved = path.resolve(resolvedRoot, candidate);
   if (resolved !== resolvedRoot && !resolved.startsWith(resolvedRoot + path.sep)) throw new Error(`PATH_OUTSIDE_ROOT: ${candidate}`);
+  let current = resolvedRoot;
+  if (lstatSync(current).isSymbolicLink()) throw new Error('SYMLINK_ROOT');
+  for (const part of path.relative(resolvedRoot, resolved).split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    if (existsSync(current) && lstatSync(current).isSymbolicLink()) throw new Error('SYMLINK_PATH');
+  }
   return resolved;
 }
 export async function atomicWrite(file: string, content: string): Promise<void> {
@@ -31,9 +38,10 @@ export async function applyProposal(root: string, proposal: ModificationProposal
     if (proposal.newText.length === 0) ms.remove(proposal.start, proposal.end);
     else ms.overwrite(proposal.start, proposal.end, proposal.newText);
     const after = ms.toString();
+    const journal = safePath(root, '.ivdni-history.json');
     await atomicWrite(file, after);
     const tx: PatchTransaction = { id: proposal.id, proposal, preimageHash: proposal.preimageHash, postimageHash: sha256(after), inverseText: proposal.oldText, appliedAt: new Date().toISOString() };
-    await fs.writeFile(path.join(root, '.ivdni-history.json'), JSON.stringify(tx, null, 2), 'utf8');
+    await fs.writeFile(journal, JSON.stringify(tx, null, 2), 'utf8');
     return { ok: true, transaction: tx, file };
   } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 }

@@ -8,3 +8,11 @@ fixture/.ivdni-history.json
 .env.*
 !.env.example
 evidence/verify.log
+
+.env
+.env.*
+!.env.example
+*.local
+
+evidence/*
+!evidence/.gitkeep

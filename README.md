@@ -1,32 +1,31 @@
-# IVDNI VC-001 — Visual-to-Source Mapping Engine
+# ivdni-visual-code-engine
 
-独立研究原型，严格不修改 `<local-workspace>`。它把真实 Chromium 中的视觉选择解析到受控 React/TypeScript/CSS fixture 的源码范围，生成可审阅 diff，经哈希校验后原子写入，等待 Vite HMR，再用精确事务撤销。
+[中文](README.zh-CN.md) · [Architecture / 技术架构](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Release notes](RELEASE_NOTES.md) · [Audit](OPEN_SOURCE_AUDIT.md)
 
-## Run
+Development-time JSX instrumentation maps Chromium selections to controlled React/TypeScript/CSS fixture source, previews patches and supports hash-checked apply/revert.
 
-```powershell
-cd <local-workspace>
-npm install
+## Install and run
+
+Requires Node.js 22.12+ and npm; no IVDNI main repository or private services required.
+
+```sh
+git clone https://github.com/galokme/ivdni-visual-code-engine.git
+cd ivdni-visual-code-engine
+npm ci
 npm run build
+npx playwright install chromium
 npm run demo
 ```
 
-`npm run demo` 会启动独立 Vite dev server，驱动 Playwright Chromium，并将证据写入 `evidence/demo-result.json`。首次运行若 Playwright 浏览器未安装，请执行 `npx playwright install chromium`。
+The demo starts its own server on port 4173, modifies the bundled fixture, then reverts it. Keep the fixture unchanged and stop any existing server on that port. Results are generated under `evidence/`. To explore the fixture only, run `npm run dev` and open http://127.0.0.1:4173.
 
-## Architecture
+## Scope and limitations
 
-Primary mapping is development-only, project-owned Vite instrumentation. The plugin parses TSX with the TypeScript compiler API, injects `data-ivdni-source-id` on host JSX elements, and keeps a manifest containing canonical file, UTF-16 source ranges, line/column, element kind, and source hash. Playwright is the high-level browser controller. Selection and lasso are runtime DOM operations; CDP can be added behind the same adapter for backend-node, box-quads, and matched CSS rules.
+Controlled fixtures only. CSS selectors and shared component edits can affect multiple instances. The current main implementation includes basic symlink rejection but does not provide production-grade race protection, concurrent editing, recovery, arbitrary-site mapping or an approval UI. See SECURITY.md. The recording script is an illustrative walkthrough, not acceptance evidence.
 
-TSX/CSS edits are deliberately separate from visual selection. TypeScript source locations are verified against the current preimage hash and exact old text. CSS edits resolve only to known fixture rules. `magic-string` applies original-range edits; `diff` renders the preview. Revert requires the current file to equal the transaction postimage hash, so a later unrelated edit is never overwritten.
+## License and release status
 
-## Supported demonstration operations
-
-The controlled fixture demonstrates foreground color, background color, spacing, text content, removal, polygonal lasso over multiple elements, reusable `Card` usage counting before component-scope edits, instance-vs-component scope, safe unresolved mapping, and a complete apply/HMR/revert sequence. Missing markers, unknown IDs, stale hashes, path escapes, and range mismatches fail closed.
-
-## Deliberate limitations
-
-This is not a claim that arbitrary compiled websites can be mapped back to source. React private Fiber fields, source maps, CSS cascade, CSS-in-JS, generated styles, portals, fragments, repeated list instances, `dangerouslySetInnerHTML`, server rendering, cross-origin frames, stale HMR records, and missing development metadata require a separate adapter or an explicit unresolved/ambiguous result. The fixture chooses the deterministic path so the acceptance sequence is executable rather than simulated.
-
-## Reference selection
-
-The primary choice follows the Vite plugin API, Playwright, TypeScript Compiler API, PostCSS-compatible source-range thinking, MagicString, and atomic same-directory writes. `react-dev-inspector`, `code-inspector-plugin`, React DevTools/React Trace, React Grab, Recast, and Chrome DevTools Protocol were evaluated as references rather than embedded wholesale. See `INTEGRATION_NOTES.md` for the IVDNI Lab boundary and source links.
+Project-owned code: [MIT](LICENSE). Third-party packages and fonts keep their
+original licenses; the root MIT license does not replace them.
+Version 0.1.0 is prepared; publication is blocked until server-side history clearance.
+`private: true` intentionally prevents accidental npm publication.

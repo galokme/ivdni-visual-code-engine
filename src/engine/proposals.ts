@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { makeDiff, sha256 } from './transaction.js';
+import { makeDiff, sha256, safePath } from './transaction.js';
 import type { ElementIdentity, ModificationKind, ModificationProposal } from '../shared/contracts.js';
 const id = () => `patch-${Date.now().toString(36)}`;
 const hash = (v:string) => createHash('sha256').update(v).digest('hex').slice(0,16);
@@ -12,7 +12,7 @@ function cssEdit(source:string, selector:string, property:string, value:string) 
 }
 export async function propose(root:string, element:ElementIdentity, kind:ModificationKind, value:string, scope:'instance'|'component'='instance'):Promise<ModificationProposal> {
   if(!element.source) throw new Error('UNRESOLVED: element has no source');
-  const file = element.source.file; const abs = path.join(root, file); const source = await fs.readFile(abs,'utf8'); let start=element.source.start,end=element.source.end,oldText=source.slice(start,end),newText=oldText;
+  const file = element.source.file; const abs = safePath(root, file); const source = await fs.readFile(abs,'utf8'); if (shortHash(source) !== element.source.sourceHash) throw new Error('STALE_SOURCE'); let start=element.source.start,end=element.source.end,oldText=source.slice(start,end),newText=oldText;
   if(kind==='foreground' || kind==='background' || kind==='spacing') {
     const selector = element.tag==='article' ? '.card' : element.tag==='h2' ? '.card-title' : element.tag==='button' ? '.card-button' : `.${element.tag}`;
     const property = kind==='foreground'?'color':kind==='background'?'background':'padding'; const target = cssEdit(await fs.readFile(path.join(root,'src/styles.css'),'utf8'), selector, property, value);
