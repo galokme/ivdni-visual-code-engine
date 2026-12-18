@@ -75,6 +75,12 @@ try {
   await page.getByLabel('Local property').selectOption('font-size');
   assert.equal(await page.getByLabel('Local value').getAttribute('placeholder'), 'Mixed');
   await page.getByLabel('Local value').fill('28px');
+  await page.locator('#window iframe').evaluate((frame) => {
+    (frame as HTMLIFrameElement).contentWindow!.dispatchEvent(new Event('ivdni:updated'));
+  });
+  await page.waitForFunction(() =>
+    document.querySelector('#status')?.textContent?.startsWith('Local preview'),
+  );
   for (const selector of ['h1', '.subtitle'])
     assert.equal(await app.locator(selector).evaluate((n) => getComputedStyle(n).fontSize), '28px');
   await page.click('#review');

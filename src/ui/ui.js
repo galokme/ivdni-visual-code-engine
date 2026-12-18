@@ -522,6 +522,17 @@ async function sync() {
   inspector = createInspector(data);
   $('access').textContent = manifest.writable ? 'Local · Read & write' : 'Local · Read only';
   tree();
+  // A delayed HMR notification may arrive while the next edit is already staged.
+  const hashes = new Map(data.sites.map((site) => [site.file, site.hash]));
+  if (
+    edits.size &&
+    selected.every((element) => rows.has(element)) &&
+    [...edits.values()].every(({ target }) => hashes.get(target.file) === target.hash)
+  ) {
+    preview();
+    await syncHistory();
+    return;
+  }
   const next = rows.has(node)
     ? node
     : node
