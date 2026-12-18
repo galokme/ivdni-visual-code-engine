@@ -65,3 +65,6 @@ try {
   await app.close();
   await rm(root, { recursive: true, force: true });
 }
+
+// Next's webpack development watchers can outlive its custom server.
+process.exit(0);
