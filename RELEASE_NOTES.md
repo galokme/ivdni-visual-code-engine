@@ -1,3 +1,15 @@
+# v1.0.0-rc.1
+
+- Review cross-file transactions with durable undo, conflict checks, and interrupted-write recovery.
+- Edit real JSX and CSS through the Playground canvas, inspector, and structure controls.
+- Review breakpoint and token changes in two synchronized viewports.
+- Integrate with Node, browsers, Vite, Next webpack development, and MCP stdio.
+- Verify a source-to-design round trip with IVDNI Code's compiler, parser, and three-way sync.
+
+See the [phase matrix](docs/phase-matrix.md) for remaining scope and the
+[verification report](docs/verification.md) for the acceptance runs. Packaging
+uses `npm pack` and the package stays private during candidate review.
+
 # v0.2.0 · 2026-12-13
 
 IVDNI Visual Code Engine v0.2.0 brings visual source editing to local React/Vite projects.

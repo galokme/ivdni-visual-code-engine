@@ -2,16 +2,18 @@
 
 [中文](README.zh-CN.md) · [SDK & Agent guide](INTEGRATION_NOTES.md) · [Architecture](ARCHITECTURE.md) · [Verification](docs/verification.md) · [Security](SECURITY.md) · [Release notes](RELEASE_NOTES.md)
 
-**v0.2.0** · Local visual editing for React and Vite. Pick a rendered element, inspect the JSX occurrence and matched author styles, then review a unified diff before writing to the project. The editor and CLI use the same transaction service.
+**v1.0.0-rc.1** · Local visual source editing. Pick a rendered element, inspect the JSX occurrence and matched author styles, then review a unified diff before writing to the project. The editor and CLI use the same transaction service.
 
 ![IVDNI Playground inspecting an alpine field guide](docs/playground.png)
+
+[Product page source](docs/index.html) · [Workflow recording](docs/editor.mp4) · [Frameworks](docs/frameworks.md)
 
 ## Try the Playground
 
 Use Node.js 22.12+ and npm on a trusted local machine.
 
 ```sh
-git clone --branch v0.2.0 https://github.com/galokme/ivdni-visual-code-engine.git
+git clone --branch feat/visual-engine-v1 https://github.com/galokme/ivdni-visual-code-engine.git
 cd ivdni-visual-code-engine
 npm ci
 npm run dev
@@ -26,7 +28,7 @@ Select the duration value to compare an individual call-site literal with a CSS 
 The SDK targets client-rendered React 18/19 with Vite `^6.4.0 || ^7.0.0`. Vite 8 is unverified. Run `npm ci` and `npm pack` in the engine checkout, then install the archive in your trusted app.
 
 ```sh
-npm install -D /path/to/ivdni-visual-to-source-engine-0.2.0.tgz
+npm install -D /path/to/ivdni-visual-to-source-engine-1.0.0-rc.1.tgz
 npx ivdni serve --write
 ```
 
@@ -45,11 +47,11 @@ export default defineConfig({
 
 This release is distributed as source and a packable npm archive. Publication to the npm registry is disabled. See the [integration guide](INTEGRATION_NOTES.md) for type exports, CLI commands, error handling and session boundaries.
 
-## Scope
+## Candidate scope
 
-- Client-rendered JSX/TSX, string children, direct literal props, simple inline string styles, selected CSS properties, CSS Modules, removable JSX children.
+- Source-backed visual properties, canvas gestures, JSX structure, CSS Modules, static Tailwind utility edits, tokens and responsive rules. See the [acceptance matrix](docs/phase-matrix.md).
 - Matched rules can be overridden. Counts describe the current document. Dynamic expressions, data-backed lists and untraceable props require manual edits.
-- Trusted local HTTP, Vite root base, single server writer. History is memory-only. Read [the limits](ARCHITECTURE.md) before modifying an application.
+- Trusted local HTTP, Vite root base, single server writer. Committed history is stored in the local journal. Read [the limits](ARCHITECTURE.md) before modifying an application.
 
 ## Development
 

@@ -4,12 +4,10 @@ import MagicString from 'magic-string';
 import { createHash } from 'node:crypto';
 import type { Site, Target } from './contracts.js';
 
+import { properties } from './style-properties.js';
+import { utilityStyle, rewriteUtility } from './utilities.js';
 export const digest = (s: string) => createHash('sha256').update(s).digest('hex');
-const properties = new Set(
-  'color background background-color padding padding-top padding-left padding-right padding-bottom margin margin-top margin-left margin-right margin-bottom gap font-size font-weight line-height letter-spacing text-align border-radius border-color width height max-width min-height opacity display justify-content align-items flex-direction'.split(
-    ' ',
-  ),
-);
+const tokenName = /^--[a-zA-Z_][a-zA-Z0-9_-]*$/;
 const cssName = (key: string) => key.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 function literal(n?: ts.Node) {
   if (n && ts.isJsxExpression(n)) n = n.expression;
@@ -19,7 +17,8 @@ function ownerOf(node: ts.Node) {
   for (let n: ts.Node | undefined = node.parent; n; n = n.parent) {
     if (ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n)) {
       const name =
-        n.name?.getText() ?? (ts.isVariableDeclaration(n.parent) ? n.parent.name.getText() : undefined);
+        n.name?.getText() ??
+        (ts.isVariableDeclaration(n.parent) ? n.parent.name.getText() : undefined);
       if (name && /^[A-Z]/.test(name)) return { name, node: n };
     }
   }
@@ -61,7 +60,7 @@ export function validate(file: string, code: string) {
   if (file.endsWith('.css')) postcss.parse(code);
   else parse(file, code);
 }
-export function instrument(file: string, code: string) {
+export function instrument(file: string, code: string, hostOnly = false) {
   const hash = digest(code),
     sites: Site[] = [],
     ms = new MagicString(code);
@@ -106,18 +105,26 @@ export function instrument(file: string, code: string) {
       value,
       important,
     });
+    return s.targets.at(-1)!;
   }
   if (file.endsWith('.css')) {
     const sheet = postcss.parse(code),
       reserved = code.includes('--ivdni-rule');
-    sheet.walkRules((rule) => {
+    function declarations(rule: postcss.Rule | postcss.AtRule) {
+      if (!rule.nodes) return;
+      const theme = rule.type === 'atrule';
+      const context: string[] = [];
       if (reserved || !rule.source?.end || rule.nodes.some((n) => n.type === 'rule')) return;
       for (let n = rule.parent; n; n = n.parent as typeof n)
-        if (n.type === 'atrule' && /keyframes$/i.test(n.name)) return;
+        if (n.type === 'atrule') {
+          if (/keyframes$/i.test(n.name)) return;
+          context.unshift(('@' + n.name + ' ' + n.params).trim());
+        } else if (n.type === 'rule') return;
       const start = rule.source.start!.offset,
         end = rule.source.end.offset;
       if (code[end - 1] !== '}') return;
-      const s = site(rule.selector, start, end);
+      const selector = theme ? '@theme' : rule.selector;
+      const s = site(selector, start, end);
       const seen = new Set<string>(),
         duplicates = new Set<string>();
       for (const d of rule.nodes)
@@ -126,16 +133,29 @@ export function instrument(file: string, code: string) {
           seen.add(d.prop);
         }
       for (const d of rule.nodes) {
-        if (d.type !== 'decl' || duplicates.has(d.prop) || !properties.has(d.prop) || !d.source?.start)
+        if (
+          d.type !== 'decl' ||
+          duplicates.has(d.prop) ||
+          (!properties.has(d.prop) && !tokenName.test(d.prop)) ||
+          !d.source?.start
+        )
           continue;
         const p = d.source.start.offset + d.prop.length + d.raws.between!.length;
         if (code.slice(p, p + d.value.length) !== d.value || d.raws.value) continue;
-        target(s, 'css', d.prop, p, p + d.value.length, d.value, d.important);
+        target(s, 'css', d.prop, p, p + d.value.length, d.value, d.important).context = context;
       }
-      if (s.targets.length)
+      if (s.targets.length) {
+        if (theme) return;
+        if (!context.some((c) => c.startsWith('@media')) && !selector.includes('&')) {
+          const media = target(s, 'css', '@media', end, end, '');
+          media.media = selector;
+          media.context = context;
+        }
         ms.appendLeft(end - 1, (rule.raws.semicolon ? '' : ';') + '--ivdni-rule:' + s.id + ';');
-      else sites.pop();
-    });
+      } else sites.pop();
+    }
+    sheet.walkRules(declarations);
+    sheet.walkAtRules('theme', declarations);
   } else {
     const tree = parse(file, code);
     function visit(node: ts.Node) {
@@ -149,6 +169,9 @@ export function instrument(file: string, code: string) {
         const s = site(tag, full.getStart(), full.end),
           owner = ownerOf(node);
         s.component = owner?.name;
+        const dynamic = (name: string) => {
+          (s.dynamic ??= []).push(name);
+        };
         if (host) {
           ms.appendLeft(
             node.end - (ts.isJsxOpeningElement(node) ? 1 : 2),
@@ -167,12 +190,15 @@ export function instrument(file: string, code: string) {
             } else if (ts.isJsxExpression(child) && child.expression) {
               const val = literal(child);
               if (val) target(s, 'text', 'text', child.getStart(), child.end, val.text);
-              else s.binding = directProp(child.expression, owner);
+              else {
+                s.binding = directProp(child.expression, owner);
+                if (!s.binding) dynamic('text expression');
+              }
             }
           }
           if (ts.isJsxElement(full.parent) || ts.isJsxFragment(full.parent))
             target(s, 'remove', 'remove', s.start, s.end, '');
-        } else {
+        } else if (!hostOnly) {
           // Retain React's element object, key and props exactly as created.
           const child = ts.isJsxElement(full.parent) || ts.isJsxFragment(full.parent);
           ms.appendLeft(
@@ -184,7 +210,13 @@ export function instrument(file: string, code: string) {
           );
           ms.appendLeft(s.end, ')' + (child ? '}' : ''));
         }
-        if (!attr.some(ts.isJsxSpreadAttribute))
+        if (attr.some(ts.isJsxSpreadAttribute)) dynamic('spread');
+        else {
+          if (attr.filter((a) => ts.isJsxAttribute(a) && a.name.getText() === 'style').length > 1)
+            throw Error('DUPLICATE_STYLE');
+          let insertion: Target['insert'] = 'jsx',
+            position = node.tagName.end;
+          const blocked = new Set<string>();
           for (const a of attr) {
             if (!ts.isJsxAttribute(a)) continue;
             const key = a.name.getText(),
@@ -192,22 +224,76 @@ export function instrument(file: string, code: string) {
             if (!host && v && !/^(key|ref|on[A-Z]|dangerouslySetInnerHTML)/.test(key)) {
               target(s, 'prop', key, a.initializer!.getStart(), a.initializer!.end, v.text);
             }
-            if (host && key === 'style' && a.initializer && ts.isJsxExpression(a.initializer)) {
-              const obj = a.initializer.expression;
-              if (
-                obj &&
-                ts.isObjectLiteralExpression(obj) &&
-                obj.properties.every(ts.isPropertyAssignment)
-              ) {
-                for (const p of obj.properties) {
-                  const prop = cssName(p.name.getText()),
-                    str = literal(p.initializer);
-                  if (str && properties.has(prop))
-                    target(s, 'inline', prop, str.getStart(), str.end, str.text);
+            if (!host) continue;
+            if (key === 'className') {
+              if (!v || code.slice(v.getStart() + 1, v.end - 1) !== v.text || v.text.includes('&'))
+                dynamic(key);
+              else
+                for (const match of v.text.matchAll(/\S+/g)) {
+                  const utility = utilityStyle(match[0]);
+                  if (!utility) continue;
+                  const start = v.getStart() + 1 + match.index;
+                  target(
+                    s,
+                    'inline',
+                    utility.field,
+                    start,
+                    start + match[0].length,
+                    utility.value,
+                  ).utility = match[0];
                 }
-              }
+            }
+            if (key === 'css') dynamic('css-in-js');
+            if (key !== 'style') continue;
+            insertion = undefined;
+            const obj =
+              a.initializer && ts.isJsxExpression(a.initializer) && a.initializer.expression;
+            if (
+              !obj ||
+              !ts.isObjectLiteralExpression(obj) ||
+              !obj.properties.every(ts.isPropertyAssignment) ||
+              obj.properties.some(
+                (p) => !p.name || (!ts.isIdentifier(p.name) && !ts.isStringLiteral(p.name)),
+              )
+            ) {
+              dynamic('style');
+              continue;
+            }
+            insertion = 'object';
+            position = obj.properties.at(-1)?.end ?? obj.getStart() + 1;
+            for (const p of obj.properties) {
+              const raw = (p.name as ts.Identifier | ts.StringLiteral).text;
+              const prop = raw.startsWith('--') ? raw : cssName(raw);
+              const str = literal(p.initializer);
+              if (blocked.has(prop)) throw Error('DUPLICATE_STYLE: ' + prop);
+              blocked.add(prop);
+              if (!properties.has(prop) && !tokenName.test(prop)) continue;
+              if (str) target(s, 'inline', prop, str.getStart(), str.end, str.text);
+              else if (ts.isNumericLiteral(p.initializer)) {
+                const unitless =
+                  /^(opacity|order|z-index|font-weight|line-height|flex|flex-grow|flex-shrink|grid-.*|scale|aspect-ratio|--.*)$/;
+                target(
+                  s,
+                  'inline',
+                  prop,
+                  p.initializer.getStart(),
+                  p.initializer.end,
+                  p.initializer.text + (unitless.test(prop) ? '' : 'px'),
+                );
+              } else dynamic('style.' + prop);
             }
           }
+          if (host && insertion && !['style', 'script', 'meta', 'link', 'title'].includes(tag))
+            s.override = {
+              ...at(position, position),
+              id: s.id + ':override',
+              kind: 'inline',
+              insert: insertion,
+              blocked: [...blocked],
+              field: '',
+              value: '',
+            };
+        }
       }
       ts.forEachChild(node, visit);
     }
@@ -220,7 +306,7 @@ export function instrument(file: string, code: string) {
   };
 }
 
-export function replacement(t: Target, v: string) {
+export function replacement(t: Target, v: string): string {
   if (typeof v !== 'string' || v.length > 4096 || v.includes('\0')) throw Error('INVALID_VALUE');
   if (t.kind === 'remove') {
     if (v !== '') throw Error('EXPECTED_EMPTY');
@@ -228,7 +314,36 @@ export function replacement(t: Target, v: string) {
   }
   const quoted = JSON.stringify(v).replaceAll('<', '\\u003c');
   if (t.kind === 'text' || t.kind === 'prop') return '{' + quoted + '}';
-  if (v.length > 160 || !/^[-#%.,()\w ]+$/.test(v) || /url|expression|image-set|attr\s*\(/i.test(v))
+  if (t.media) {
+    const { mode, px, field, value } = JSON.parse(v);
+    if (
+      !['min', 'max'].includes(mode) ||
+      !Number.isInteger(px) ||
+      px < 1 ||
+      px > 16384 ||
+      !properties.has(field)
+    )
+      throw Error('INVALID_BREAKPOINT');
+    const css = replacement({ ...t, media: undefined, field }, value);
+    return (
+      '\n@media (' +
+      mode +
+      '-width: ' +
+      px +
+      'px) {\n  ' +
+      t.media +
+      ' { ' +
+      field +
+      ': ' +
+      css +
+      '; }\n}'
+    );
+  }
+  if (
+    v.length > 320 ||
+    !/^[-+#%.,()\w /]+$/.test(v) ||
+    /\/\/|url|expression|image-set|attr\s*\(/i.test(v)
+  )
     throw Error('UNSAFE_STYLE');
   let depth = 0;
   for (const c of v) {
@@ -236,5 +351,28 @@ export function replacement(t: Target, v: string) {
     if (c === ')' && --depth < 0) throw Error('UNBALANCED_STYLE');
   }
   if (depth || !v.trim()) throw Error('INVALID_STYLE');
+  if (t.utility) return rewriteUtility(t.utility, v);
   return t.kind === 'css' ? v : quoted;
+}
+
+// All edits for one opening tag must share a single style attribute.
+export function insertStyles(items: { target: Target; value: string }[]) {
+  const seen = new Set<string>();
+  const pairs = items
+    .map(({ target: t, value }) => {
+      if (
+        !t.insert ||
+        !properties.has(t.field) ||
+        t.blocked?.includes(t.field) ||
+        seen.has(t.field)
+      )
+        throw Error('INVALID_OVERRIDE');
+      seen.add(t.field);
+      const key = t.field.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+      return key + ': ' + replacement(t, value);
+    })
+    .join(', ');
+  return items[0].target.insert === 'jsx'
+    ? ' style={{ ' + pairs + ' }}'
+    : (items[0].target.blocked?.length ? ', ' : '') + pairs;
 }

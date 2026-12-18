@@ -1,21 +1,35 @@
-# v0.2.0-rc.1 verification / 验证记录
+# v1.0.0-rc.1 verification
 
-Local Linux run, Node 24.22.3, npm 11.19.1. [Browser assertions](browser.json) · [Editor screenshot](playground.png) · [Diff review](diff.png).
+Executed on Linux with Node 24.22.3, npm 11.19.1 and Playwright Chromium.
+The test programs launch transient local servers and work against copied or
+generated projects. The tracked fixture sources remained byte-identical.
 
-| Check | Observed result |
+| Gate | Observed result |
 | --- | --- |
-| `npm run test:security` | 6 passed. Range and source-map tracing with an emoji, distinct adjacent invocations, CSS priority and escaped text, multi-file undo/redo, double apply, stale and conflicting files, path and symlink denial, malformed targets, read-only behavior and invalidation. |
-| `npm run build` | ESM and declarations emitted. Type checking passed. Vite 6.4.6 built the sample. No `data-ivdni-source-id`, `--ivdni-rule`, `ivdni.sites` or `__ivdni` in the generated HTML, JS or CSS. |
-| Browser scenario, React 19.3.1 + Vite 6.4.6 | Chromium selected instance 2 of 3 in Stat.tsx, traced a literal to App.tsx and resolved three color matches. CDP independently returned the corresponding author rule. Cross-origin bootstrap and missing session requests returned 403. |
-| Interaction and HMR | Preview changed the page before either file changed. Two-file diff, apply, undo, redo and undo yielded eight after-update events during this run. The document sentinel and Saved state survived. A subsequent SDK edit changed only the second value. All three checked files returned to their original bytes. No page errors. |
-| Installed consumer, React 18.3.1 + Vite 7.3.8 | Installed an npm pack archive outside the checkout. Existing plugin-react 5.2.0, entry.jsx and thing.module.css. CLI inspect → plan → apply → undo succeeded. See [recorded diff](consumer-plan.json). |
+| SDK and Playground build | TypeScript declarations and ESM, project type check, and Vite production build passed. |
+| Automated tests | 23 passed, including stale preimages, external modifications, abrupt process exit, journal recovery, JSX guards, adapter paths and real Tailwind 3/4 compilation. |
+| React browser flow | Scoped component selection, CDP rule evidence, two-file diff, apply, undo, redo, retained document and React state. |
+| Canvas and JSX structure | Drag write and undo, resize at non-unit zoom, marquee, grouping, HMR, exact byte restoration. |
+| Responsive and batch | Two viewports, new media rule, CSS variable, mixed selection, computed CSS and JSX write/undo. |
+| Native HTML, Vue and Svelte | Real template files, CSS or CSS Modules, browser refresh and exact undo. |
+| Next 15.5.31 webpack development | Next served a mapped Pages Router project. Chromium previewed, wrote and undid JSX through the Playground. Reload confirmed both persisted states. |
+| MCP | Real stdio client tested inspect, plan, review, review requirement, write, rendered output and undo/redo. |
+| IVDNI Code | Host compiler generated a 37-file React project. Verified style mapping, three-way conflict rejection, browser HMR, IR reimport and byte-identical rollback. |
+| Dependency and packaging | `npm audit --audit-level=high` reported zero vulnerabilities. `npm pack` emitted the candidate archive. |
 
 ## Reproduce
 
-From the checkout, run `npm ci`, `npx playwright install chromium`, then `npm test`. [The browser test](../tests/browser.ts) copies the sample under evidence, starts a fresh server and removes the copy in a finally block. Generated files land under `evidence/`. It compares DOM values and disk contents, and never calls page.reload. Screenshots are evidence from one run, not golden image tests.
+```sh
+npm ci
+npx playwright install chromium
+npm test
+IVDNI_NEXT_ROOT=/path/to/next15-project npm run test:next
+IVDNI_CODE_ROOT=/path/to/ivdni npm run test:host
+npm pack
+```
 
-For the independent consumer run, install the tarball and Playwright in an existing React/Vite project. The tested app rendered two sibling `Item` components with different string props, a shared inline fontSize of 22px and a hashed CSS Modules class. A second color rule was restricted to screens under 501px. In a desktop browser, `ivdni inspect 'h3:nth-child(2)'` resolved the second literal, both font-size instances and both module color matches. Changing the name, size and color left the first name and narrow media rule untouched. After undo, both files compared byte-for-byte with their originals. IDs in the recorded diff are historical and cannot be replayed on a new server.
-
-中文摘要：核心测试 6 项通过。两组真实 React/Vite 组合覆盖 TSX、JSX、普通 CSS 和 CSS Modules。浏览器测试记录了 HMR、状态保留、双文件差异、单实例修改及完整还原。结果来自本地测试，不代表所有框架、浏览器或项目均已验证。
-
-The [installed consumer selection](consumer-selection.json) records exact JSX and CSS ranges, selectors and counts before the edit.
+The Next and IVDNI Code checks use installed dependencies in their respective
+checkouts. Visual inspection covered the editor, responsive comparison and the
+review dialog. See [Playground](playground.png), [responsive preview](responsive.png),
+[diff](diff.png), and [recorded workflow](editor.mp4).
+The [phase matrix](phase-matrix.md) tracks scope that remains open.
