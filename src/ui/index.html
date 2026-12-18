@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>IVDNI · Visual Code</title>
     <link rel="stylesheet" href="./ui.css" />
+    <link rel="stylesheet" href="./canvas.css" />
   </head>
   <body>
     <header>
@@ -28,7 +29,15 @@
         <h2><i data-icon="layers"></i>Layers<span id="total"></span></h2>
         <div class="search">
           <i data-icon="search"></i
-          ><input type="search" placeholder="Filter layers" aria-label="Filter layers" id="filter" />
+          ><input
+            type="search"
+            placeholder="Filter layers"
+            aria-label="Filter layers"
+            id="filter"
+          />
+        </div>
+        <div id="views">
+          <button class="active">DOM</button><button>React</button><button>Files</button>
         </div>
         <div id="tree"></div>
       </aside>
@@ -42,8 +51,12 @@
               <i data-icon="desktop"></i></button
             ><button data-size="768" title="Tablet" aria-label="Tablet">
               <i data-icon="tablet"></i></button
-            ><button data-size="390" title="Phone" aria-label="Phone"><i data-icon="phone"></i></button
+            ><button data-size="390" title="Phone" aria-label="Phone">
+              <i data-icon="phone"></i></button
             ><span id="size"></span>
+            <button id="compare" aria-pressed="false" title="Compare phone viewport">
+              Compare
+            </button>
           </div>
           <button id="reload" title="Reload app" aria-label="Reload app">
             <i data-icon="reload"></i>
@@ -51,6 +64,7 @@
         </div>
         <div id="stage">
           <div id="window">
+            <div id="impact"></div>
             <iframe title="Application"></iframe>
             <div id="highlight" hidden><small></small><em></em><em></em><em></em><em></em></div>
             <div id="hover" hidden></div>
@@ -64,7 +78,8 @@
         </div>
         <div id="panel"></div>
         <div id="actions">
-          <button class="primary" disabled id="review"><i data-icon="diff"></i>Review changes</button
+          <button class="primary" disabled id="review">
+            <i data-icon="diff"></i>Review changes</button
           ><button id="reset" hidden>Discard</button>
         </div>
       </aside>

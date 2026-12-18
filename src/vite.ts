@@ -9,6 +9,10 @@ export interface Options {
 }
 const assets = new Map([
   ['', ['../src/ui/index.html', 'text/html']],
+  ['canvas.js', ['../src/ui/canvas.js', 'text/javascript']],
+  ['canvas.css', ['../src/ui/canvas.css', 'text/css']],
+  ['structure.js', ['../src/ui/structure.js', 'text/javascript']],
+  ['style-properties.js', ['../dist/style-properties.js', 'text/javascript']],
   ['ui.js', ['../src/ui/ui.js', 'text/javascript']],
   ['ui.css', ['../src/ui/ui.css', 'text/css']],
   ['browser.js', ['../dist/browser.js', 'text/javascript']],
@@ -22,9 +26,10 @@ export function visualCode(options: Options = {}): Plugin {
     name: 'ivdni:visual-code',
     apply: 'serve',
     enforce: 'pre',
-    configResolved(config) {
+    async configResolved(config) {
       root = config.root;
       engine = new Engine(root, options.write === true);
+      if (options.write) await engine.recover();
     },
     configureServer(server) {
       server.httpServer?.once('listening', () => {
@@ -61,7 +66,11 @@ export function visualCode(options: Options = {}): Plugin {
             res.end(await readFile(fileURLToPath(new URL(asset[0], import.meta.url))));
             return;
           }
-          if (route === 'session' && req.method === 'GET' && req.headers['x-ivdni-client'] === 'sdk') {
+          if (
+            route === 'session' &&
+            req.method === 'GET' &&
+            req.headers['x-ivdni-client'] === 'sdk'
+          ) {
             res.end(session);
             return;
           }
@@ -105,19 +114,31 @@ export function visualCode(options: Options = {}): Plugin {
         }
       });
     },
-    transformIndexHtml() {
-      return [
-        {
-          tag: 'script',
-          attrs: { type: 'module' },
-          children: `import {createHotContext} from "/@vite/client";const hot=createHotContext("/__ivdni/bridge");hot.on("vite:afterUpdate",()=>window.dispatchEvent(new Event("ivdni:updated")));`,
-        },
-      ];
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html, ctx) {
+        const result = await engine.transform(rel(ctx.filename), html).catch(() => null);
+        return {
+          html: result?.code ?? html,
+          tags: [
+            {
+              tag: 'script',
+              attrs: { type: 'module' },
+              children: `import {createHotContext} from "/@vite/client";const hot=createHotContext("/__ivdni/bridge");hot.on("vite:afterUpdate",()=>window.dispatchEvent(new Event("ivdni:updated")));`,
+            },
+          ],
+        };
+      },
     },
     transform: {
       order: 'pre',
       async handler(code, id, opts) {
-        if (opts?.ssr || id.includes('?') || !path.isAbsolute(id) || !/[.](jsx|tsx|css)$/.test(id))
+        if (
+          (opts?.ssr && !/[.](vue|svelte)$/.test(id)) ||
+          id.includes('?') ||
+          !path.isAbsolute(id) ||
+          !/[.](jsx|tsx|css|vue|svelte)$/.test(id)
+        )
           return null;
         const file = rel(id);
         if (

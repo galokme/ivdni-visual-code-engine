@@ -9,12 +9,17 @@ import { connect } from '../src/client.js';
 import type { Selection } from '../src/contracts.js';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'ivdni-native-'));
-const original = '<!doctype html><link rel="stylesheet" href="/theme.css"><main><h1>Welcome</h1></main>';
+const original =
+  '<!doctype html><link rel="stylesheet" href="/theme.css"><main><h1>Welcome</h1></main>';
 const css = 'h1 { color: red }';
 await writeFile(path.join(root, 'index.html'), original);
 await writeFile(path.join(root, 'theme.css'), css);
-const server = await createServer({ root, configFile: false, plugins: [visualCode({ write: true })],
-  server: { host: '127.0.0.1', port: 0 } });
+const server = await createServer({
+  root,
+  configFile: false,
+  plugins: [visualCode({ write: true })],
+  server: { host: '127.0.0.1', port: 0 },
+});
 const browser = await chromium.launch();
 try {
   await server.listen();
@@ -23,14 +28,19 @@ try {
   const page = await browser.newPage();
   await page.goto(origin);
   const heading = page.locator('h1');
-  const selected: Selection = await heading.evaluate(async (node, manifest) => {
-    const { createInspector } = await import('/__ivdni/browser.js' as string);
-    return createInspector(manifest).inspect(node);
-  }, await api.manifest());
-  const plan = await api.plan(['text', 'color'].map((field, i) => ({
-    target: selected.controls.find(t => t.field === field)!.id,
-    value: ['<Hello>', 'blue'][i],
-  })));
+  const selected: Selection = await heading.evaluate(
+    async (node, manifest) => {
+      const { createInspector } = await import('/__ivdni/browser.js' as string);
+      return createInspector(manifest).inspect(node);
+    },
+    await api.manifest(),
+  );
+  const plan = await api.plan(
+    ['text', 'color'].map((field, i) => ({
+      target: selected.controls.find((t) => t.field === field)!.id,
+      value: ['<Hello>', 'blue'][i],
+    })),
+  );
   assert.equal(plan.changes.length, 2);
   await api.apply(plan.id);
   await page.waitForFunction(() => {
@@ -42,7 +52,9 @@ try {
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Welcome');
   assert.equal(await readFile(path.join(root, 'theme.css'), 'utf8'), css);
   assert.equal(await readFile(path.join(root, 'index.html'), 'utf8'), original);
-  console.log('PASS native Vite HTML + CSS inspection, multi-file transaction, browser refresh, undo');
+  console.log(
+    'PASS native Vite HTML + CSS inspection, multi-file transaction, browser refresh, undo',
+  );
 } finally {
   await browser.close();
   await server.close();

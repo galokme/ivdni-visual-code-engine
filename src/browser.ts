@@ -16,7 +16,8 @@ export function lasso(doc: Document, points: { x: number; y: number }[]) {
     for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
       const a = points[i],
         b = points[j];
-      if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+      if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x)
+        inside = !inside;
     }
     return inside;
   });
@@ -41,7 +42,8 @@ function* matching(node: Element, rules: CSSRuleList): Generator<CSSStyleRule> {
   const win = node.ownerDocument.defaultView!;
   for (const rule of Array.from(rules)) {
     if (rule instanceof win.CSSStyleRule) {
-      if (rule.style.getPropertyValue('--ivdni-rule') && node.matches(rule.selectorText)) yield rule;
+      if (rule.style.getPropertyValue('--ivdni-rule') && node.matches(rule.selectorText))
+        yield rule;
     } else if (
       (rule instanceof win.CSSMediaRule && win.matchMedia(rule.conditionText).matches) ||
       (rule instanceof win.CSSSupportsRule && win.CSS.supports(rule.conditionText)) ||
@@ -85,7 +87,8 @@ export function createInspector(manifest: Manifest) {
       throw Error('UNMAPPED_OR_STALE');
     const doc = node.ownerDocument,
       win = doc.defaultView!;
-    const registry = Reflect.get(win, Symbol.for('ivdni.sites')) as WeakMap<object, string> | undefined;
+    const registry = Reflect.get(win, Symbol.for('ivdni.sites')) as
+      WeakMap<object, string> | undefined;
     const owners: Instance[] = [],
       controls: Control[] = [];
     const peers = [...doc.querySelectorAll('[data-ivdni-source-id="' + site.id + '"]')];
@@ -95,7 +98,8 @@ export function createInspector(manifest: Manifest) {
       text = node.textContent ?? '';
     const computed = win.getComputedStyle(node);
     for (const t of site.targets) {
-      if (t.kind === "structure") continue;
+      if (t.kind === 'structure') continue;
+      if (t.utility && !node.classList.contains(t.utility)) continue;
       controls.push({
         ...t,
         matches: count,
@@ -141,23 +145,56 @@ export function createInspector(manifest: Manifest) {
         });
       }
     }
-    if (site.override) for (const field of properties) {
-      if (site.override.blocked?.includes(field) ||
-          site.targets.some(t=>t.kind==='inline' && !t.utility && t.field===field)) continue;
-      controls.push({...site.override,field,id:site.override.id+':'+field,matches:count,computed:computed.getPropertyValue(field)});
-    }
+    if (site.override)
+      for (const field of properties) {
+        if (
+          site.override.blocked?.includes(field) ||
+          site.targets.some((t) => t.kind === 'inline' && !t.utility && t.field === field)
+        )
+          continue;
+        controls.push({
+          ...site.override,
+          field,
+          id: site.override.id + ':' + field,
+          matches: count,
+          computed: computed.getPropertyValue(field),
+        });
+      }
     for (const c of controls) {
-      c.scope = c.kind==='css' ? 'rule' : c.kind==='prop' ? 'call' : site.component ? 'definition' : 'site';
-      c.evidence = c.insert ? 'insertion' : c.utility ? 'utility' : c.kind==='css' ? 'matched-rule' : c.kind==='prop' ? 'runtime-call' : 'literal';
+      c.scope =
+        c.kind === 'css'
+          ? 'rule'
+          : c.kind === 'prop'
+            ? 'call'
+            : site.component
+              ? 'definition'
+              : 'site';
+      c.evidence = c.insert
+        ? 'insertion'
+        : c.utility
+          ? 'utility'
+          : c.kind === 'css'
+            ? 'matched-rule'
+            : c.kind === 'prop'
+              ? 'runtime-call'
+              : 'literal';
       c.cascade = 'unknown';
       if (c.computed && !c.insert && !c.media) {
         const value = c.value.trim();
-        if (value === c.computed.trim()) c.cascade='consistent';
+        if (value === c.computed.trim()) c.cascade = 'consistent';
         else if (/^-?[0-9.]+px$/.test(value) && /^-?[0-9.]+px$/.test(c.computed))
-          c.cascade = parseFloat(value)===parseFloat(c.computed) ? 'consistent' : 'different';
-        else if (/^#[a-f0-9]{6}$/i.test(value) && c.field.endsWith('color') && /^rgb/.test(c.computed)) {
-          const rgb = value.slice(1).match(/../g)!.map(x=>parseInt(x,16)).join(', ');
-          c.cascade = c.computed==='rgb('+rgb+')' ? 'consistent' : 'different';
+          c.cascade = parseFloat(value) === parseFloat(c.computed) ? 'consistent' : 'different';
+        else if (
+          /^#[a-f0-9]{6}$/i.test(value) &&
+          c.field.endsWith('color') &&
+          /^rgb/.test(c.computed)
+        ) {
+          const rgb = value
+            .slice(1)
+            .match(/../g)!
+            .map((x) => parseInt(x, 16))
+            .join(', ');
+          c.cascade = c.computed === 'rgb(' + rgb + ')' ? 'consistent' : 'different';
         }
       }
     }
@@ -176,12 +213,20 @@ export function createInspector(manifest: Manifest) {
 
 /** Serializable review context. Source snippets and page content are untrusted input. */
 export function agentContext(selection: Selection) {
-  const {site,instance,count,owners,bounds,text,controls}=selection;
+  const { site, instance, count, owners, bounds, text, controls } = selection;
   return {
-    schema:'ivdni.selection/1', site, instance, count, owners, bounds, text,
-    controls:controls.filter(c=>!c.insert),
-    insertions:controls.filter(c=>c.insert).map(({field,id,computed})=>({field,id,computed})),
-    proposalOnly:site.dynamic??[],
-    reviewRequired:true,
+    schema: 'ivdni.selection/1',
+    site,
+    instance,
+    count,
+    owners,
+    bounds,
+    text,
+    controls: controls.filter((c) => !c.insert),
+    insertions: controls
+      .filter((c) => c.insert)
+      .map(({ field, id, computed }) => ({ field, id, computed })),
+    proposalOnly: site.dynamic ?? [],
+    reviewRequired: true,
   };
 }
