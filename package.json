@@ -1,6 +1,6 @@
 {
   "name": "ivdni-visual-to-source-engine",
-  "version": "0.2.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,8 @@
     "verify": "npm run build && tsx tests/browser.ts && tsx tests/canvas.ts && tsx tests/structure-browser.ts && tsx tests/responsive.ts && tsx tests/native.ts && tsx tests/agent.ts && tsx tests/frameworks.ts",
     "test": "npm run test:security && npm run verify",
     "test:agent": "npm run build:sdk && tsx tests/agent.ts",
-    "test:host": "npm run build:sdk && tsx tests/host.ts"
+    "test:host": "npm run build:sdk && tsx tests/host.ts",
+    "test:next": "npm run build:sdk && node tests/next.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

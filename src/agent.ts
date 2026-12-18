@@ -42,7 +42,7 @@ async function result(run: () => Promise<unknown>) {
 }
 
 export function createAgentServer(url: string, write = false) {
-  const server = new McpServer({ name: 'ivdni', version: '0.2.0' });
+  const server = new McpServer({ name: 'ivdni', version: '1.0.0-rc.1' });
   const plans = new Map<string, Plan>();
   const reviewed = new WeakSet<Plan>();
   const id = z.string().uuid();

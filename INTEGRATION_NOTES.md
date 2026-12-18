@@ -76,3 +76,26 @@ In an installed project substitute `npx ivdni` for `node dist/cli.js`. The defau
 | `RECOVERY_REQUIRED` | Compensating write failed. Inspect the listed files against version control. |
 
 中文提示：按“选择 → 检查影响范围 → 生成提案 → 审阅 → 应用 → 核对页面”的顺序集成。事务 ID 由服务端生成，不能提交自定义文件路径或字节范围。跨文件冲突时保留外部修改，重新定位。浏览器 SDK 支持当前页面，CLI 的 inspect 会启动全新浏览器上下文。
+
+## v1.0 candidate entry points
+
+| Entry point | Contract |
+| --- | --- |
+| Package root | `Engine`, `connect`, adapter exports and `editorMiddleware` |
+| `/browser` | `createInspector`, `hit`, `lasso`, and `agentContext` |
+| `/vite` | `visualCode({write})`, mounted at `/__ivdni/` |
+| `/agent` | `createAgentServer` and `serveStdio` |
+| `/host` | `resolveCodeNode`, `resolveCodeStyle`, `reviewCodeFiles`, `reviewCodeSync` |
+| `/next-loader` | Development webpack pre-loader |
+
+Add the MCP server to a local client with command `npx` and arguments
+`["ivdni", "mcp", "--url", "http://127.0.0.1:4173/"]`. Add `--write`
+when the agent needs to apply approved edits. Run `plan`, read `review`,
+then call `apply` by ID. The server exposes read-only tools by default.
+The client config and dev-server address must refer to a trusted checkout.
+
+For framework setup, compatibility, and recovery, see [Frameworks](docs/frameworks.md)
+and [Security](SECURITY.md). The private IVDNI Code integration test needs the
+host repository and its dependencies available locally. Run
+`IVDNI_CODE_ROOT=/path/to/ivdni npm run test:host` to compile, inspect, review,
+apply, reimport to IR, and undo using the host's real compiler and parser.
