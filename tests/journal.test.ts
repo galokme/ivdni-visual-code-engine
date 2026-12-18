@@ -69,3 +69,38 @@ test('competing writers and damaged snapshots fail closed', async (t) => {
   await writeFile(journal.file, JSON.stringify({ payload: '{}', hash: 'broken' }));
   assert.throws(() => new Engine(root, true), /CORRUPT_JOURNAL/);
 });
+
+test('abrupt writer exit leaves a recoverable lock and checkpoint', async (t) => {
+  const { root, file, journal } = await setup(t);
+  const { spawnSync } = await import('node:child_process');
+  const child = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      '--input-type=module',
+      '-e',
+      `
+    import { Journal } from './src/journal.ts';
+    import { writeFileSync } from 'node:fs';
+    const j = new Journal(process.argv[1]);
+    await j.exclusive(async () => {
+      j.save({past: [], future: [], inflight: [{file: 'a.css', before: process.argv[3], after: process.argv[4]}]});
+      writeFileSync(process.argv[2], process.argv[4]);
+      process.exit(33);
+    });
+  `,
+      root,
+      file,
+      before,
+      after,
+    ],
+    { encoding: 'utf8' },
+  );
+  assert.equal(child.status, 33, child.stderr);
+  assert.equal(await readFile(file, 'utf8'), after);
+  assert.equal(journal.read().inflight?.length, 1);
+  await new Engine(root, true).recover();
+  assert.equal(await readFile(file, 'utf8'), before);
+  assert.equal(journal.read().inflight, undefined);
+});
