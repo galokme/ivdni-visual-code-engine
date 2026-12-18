@@ -4,3 +4,4 @@ export { connect } from './client.js';
 export { instrument } from './source.js';
 export { adapterFor, adapters, nextLoaderPath } from './adapters.js';
 export type { StructureOperation } from './structure.js';
+export { editorMiddleware } from './middleware.js';
