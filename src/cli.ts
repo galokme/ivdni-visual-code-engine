@@ -3,6 +3,7 @@
 import { connect } from './client.js';
 
 const help = `ivdni serve [root] [--port 5173] [--write]
+ivdni mcp [--url URL] [--write]  (stdio)
 ivdni inspect selector [--url http://127.0.0.1:5173/path]
 ivdni plan '[{"target":"...","value":"..."}]' [--url URL]
 ivdni plan -  (read JSON from stdin)
@@ -39,25 +40,10 @@ async function main() {
     console.log(write ? 'Editing enabled' : 'Read-only mode');
     return;
   }
+  if (cmd === 'mcp') return (await import('./agent.js')).serveStdio(url, write);
+  if (cmd === 'inspect') return (await import('./agent.js')).inspect(url, arg);
   const api = await connect(url);
   switch (cmd) {
-    case 'inspect': {
-      const { chromium } = await import('playwright');
-      const browser = await chromium.launch();
-      try {
-        const page = await browser.newPage();
-        await page.goto(url);
-        const locator = page.locator(arg);
-        await locator.waitFor({ timeout: 10000 });
-        const manifest = await api.manifest();
-        return await locator.evaluate(async (el, m) => {
-          const lib = await import('/__ivdni/browser.js' as string);
-          return lib.createInspector(m).inspect(el);
-        }, manifest);
-      } finally {
-        await browser.close();
-      }
-    }
     case 'manifest':
       return api.manifest();
     case 'history':
