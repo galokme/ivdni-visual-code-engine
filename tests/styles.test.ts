@@ -30,7 +30,8 @@ test('CSS Modules preserve selectors, layers and state; token and media edits us
 });
 
 test('static Tailwind variants, important modifiers and arbitrary utilities round trip', () => {
-  const source = 'const X=()=> <i className="md:hover:!bg-red-500 p-4! max-w-[90%] text-lg plain"/>';
+  const source =
+    'const X=()=> <i className="md:hover:!bg-red-500 p-4! max-w-[90%] text-lg plain"/>';
   const site = instrument('test.tsx', source).sites[0];
   const ts = site.targets.filter((t) => t.utility);
   assert.deepEqual(
@@ -83,4 +84,23 @@ test('batch local overrides share one attribute, preserve bindings and survive u
   );
   await engine.run('undo', plan.id);
   assert.equal(await readFile(file, 'utf8'), code);
+});
+
+test('rewritten class tokens compile through both Tailwind engines', async () => {
+  const { default: postcss } = await import('postcss');
+  const { default: tailwind3 } = await import('tailwindcss3');
+  const { compile } = await import('tailwindcss4');
+  const source = 'const Card=()=> <div className="p-4 text-lg hover:bg-red-500"/>';
+  const targets = instrument('Card.jsx', source).sites[0].targets.filter((t) => t.utility);
+  const tokens = targets.map((t, i) => replacement(t, ['18px', '27px', '#128254'][i]));
+  const v3 = await postcss([
+    tailwind3({ content: [{ raw: tokens.join(' ') }], corePlugins: { preflight: false } }),
+  ]).process('@tailwind utilities;', { from: undefined });
+  const v4 = await compile('@tailwind utilities;');
+  for (const css of [v3.css, v4.build(tokens)]) {
+    assert.match(css, /padding:\s*18px/);
+    assert.match(css, /font-size:\s*27px/);
+    assert.match(css, /:hover/);
+    assert.match(css, /background-color:\s*(#128254|rgb\(18 130 84)/);
+  }
 });
