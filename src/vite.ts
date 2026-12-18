@@ -133,6 +133,7 @@ export function visualCode(options: Options = {}): Plugin {
     transform: {
       order: 'pre',
       async handler(code, id, opts) {
+        if (id.endsWith(".css?direct")) id = id.slice(0, -7);
         if (
           (opts?.ssr && !/[.](vue|svelte)$/.test(id)) ||
           id.includes('?') ||
