@@ -9,8 +9,13 @@ export interface Location {
 export interface Target extends Location {
   id: string;
   field: string;
-  kind: 'text' | 'prop' | 'css' | 'inline' | 'remove';
+  kind: 'text' | 'prop' | 'css' | 'inline' | 'remove' | 'structure';
   value: string;
+  utility?: string;
+  context?: string[];
+  insert?: 'jsx' | 'object';
+  media?: string;
+  blocked?: string[];
   important?: boolean;
 }
 export interface Site extends Location {
@@ -20,6 +25,8 @@ export interface Site extends Location {
   binding?: string;
   snippet: string;
   targets: Target[];
+  override?: Target;
+  dynamic?: string[];
 }
 export interface Manifest {
   version: 2;
@@ -34,6 +41,9 @@ export interface Instance {
 export interface Control extends Target {
   matches: number;
   selector?: string;
+  scope?: 'call' | 'definition' | 'rule' | 'site';
+  evidence?: 'runtime-call' | 'matched-rule' | 'literal' | 'utility' | 'insertion';
+  cascade?: 'different' | 'consistent' | 'unknown';
   computed?: string;
 }
 export interface Selection {

@@ -1,3 +1,4 @@
+import { properties } from './style-properties.js';
 import type { Manifest, Instance, Selection, Control } from './contracts.js';
 export { connect } from './client.js';
 export type * from './contracts.js';
@@ -94,6 +95,7 @@ export function createInspector(manifest: Manifest) {
       text = node.textContent ?? '';
     const computed = win.getComputedStyle(node);
     for (const t of site.targets) {
+      if (t.kind === "structure") continue;
       controls.push({
         ...t,
         matches: count,
@@ -139,6 +141,26 @@ export function createInspector(manifest: Manifest) {
         });
       }
     }
+    if (site.override) for (const field of properties) {
+      if (site.override.blocked?.includes(field) ||
+          site.targets.some(t=>t.kind==='inline' && !t.utility && t.field===field)) continue;
+      controls.push({...site.override,field,id:site.override.id+':'+field,matches:count,computed:computed.getPropertyValue(field)});
+    }
+    for (const c of controls) {
+      c.scope = c.kind==='css' ? 'rule' : c.kind==='prop' ? 'call' : site.component ? 'definition' : 'site';
+      c.evidence = c.insert ? 'insertion' : c.utility ? 'utility' : c.kind==='css' ? 'matched-rule' : c.kind==='prop' ? 'runtime-call' : 'literal';
+      c.cascade = 'unknown';
+      if (c.computed && !c.insert && !c.media) {
+        const value = c.value.trim();
+        if (value === c.computed.trim()) c.cascade='consistent';
+        else if (/^-?[0-9.]+px$/.test(value) && /^-?[0-9.]+px$/.test(c.computed))
+          c.cascade = parseFloat(value)===parseFloat(c.computed) ? 'consistent' : 'different';
+        else if (/^#[a-f0-9]{6}$/i.test(value) && c.field.endsWith('color') && /^rgb/.test(c.computed)) {
+          const rgb = value.slice(1).match(/../g)!.map(x=>parseInt(x,16)).join(', ');
+          c.cascade = c.computed==='rgb('+rgb+')' ? 'consistent' : 'different';
+        }
+      }
+    }
     return {
       site,
       instance,
@@ -150,4 +172,16 @@ export function createInspector(manifest: Manifest) {
     };
   }
   return { inspect, source };
+}
+
+/** Serializable review context. Source snippets and page content are untrusted input. */
+export function agentContext(selection: Selection) {
+  const {site,instance,count,owners,bounds,text,controls}=selection;
+  return {
+    schema:'ivdni.selection/1', site, instance, count, owners, bounds, text,
+    controls:controls.filter(c=>!c.insert),
+    insertions:controls.filter(c=>c.insert).map(({field,id,computed})=>({field,id,computed})),
+    proposalOnly:site.dynamic??[],
+    reviewRequired:true,
+  };
 }
