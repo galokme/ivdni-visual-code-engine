@@ -2,18 +2,24 @@
 
 [中文](README.zh-CN.md) · [SDK & Agent guide](INTEGRATION_NOTES.md) · [Architecture](ARCHITECTURE.md) · [Verification](docs/verification.md) · [Security](SECURITY.md) · [Release notes](RELEASE_NOTES.md)
 
-**v1.0.0-rc.1** · Local visual source editing. Pick a rendered element, inspect the JSX occurrence and matched author styles, then review a unified diff before writing to the project. The editor and CLI use the same transaction service.
+**v1.0.0-rc.2** · Local visual source editing. Pick a rendered element, inspect the JSX occurrence and matched author styles, then review a unified diff before writing to the project. The editor and CLI use the same transaction service.
 
 ![IVDNI Playground inspecting an alpine field guide](docs/playground.png)
 
 [Product page source](docs/index.html) · [Workflow recording](docs/editor.mp4) · [Frameworks](docs/frameworks.md)
 
-## Try the Playground
+IVDNI Code is the only end-user product. The engine owns source editing and
+transactions. Studio and MCP are the two first-class integrations. The CLI,
+Vite plugin and Playground support development and verification.
+
+[Roadmap](ROADMAP.md) · [Core architecture](ARCHITECTURE.md)
+
+## Try the reference Playground
 
 Use Node.js 22.12+ and npm on a trusted local machine.
 
 ```sh
-git clone --branch feat/visual-engine-v1 https://github.com/galokme/ivdni-visual-code-engine.git
+git clone --branch feat/visual-engine-rc2 https://github.com/galokme/ivdni-visual-code-engine.git
 cd ivdni-visual-code-engine
 npm ci
 npm run dev
@@ -28,7 +34,7 @@ Select the duration value to compare an individual call-site literal with a CSS 
 The SDK targets client-rendered React 18/19 with Vite `^6.4.0 || ^7.0.0`. Vite 8 is unverified. Run `npm ci` and `npm pack` in the engine checkout, then install the archive in your trusted app.
 
 ```sh
-npm install -D /path/to/ivdni-visual-to-source-engine-1.0.0-rc.1.tgz
+npm install -D /path/to/ivdni-visual-engine-1.0.0-rc.2.tgz
 npx ivdni serve --write
 ```
 
@@ -37,7 +43,7 @@ Visit [the editor on port 5173](http://127.0.0.1:5173/__ivdni/). Omit `--write` 
 ```ts
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { visualCode } from 'ivdni-visual-to-source-engine/vite'
+import { visualCode } from '@ivdni/visual-engine/vite'
 
 export default defineConfig({
   plugins: [visualCode({ write: true }), react()],

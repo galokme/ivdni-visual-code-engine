@@ -533,12 +533,9 @@ async function sync() {
     await syncHistory();
     return;
   }
-  const next = rows.has(node)
-    ? node
-    : node
-      ? null
-      : (frame.contentDocument.querySelector('h1' + marker) ?? rows.keys().next().value);
-  choose(next);
+  const retained = selected.filter((element) => rows.has(element));
+  if (retained.length || node) chooseMany(retained);
+  else choose(frame.contentDocument.querySelector('h1' + marker) ?? rows.keys().next().value);
   await syncHistory();
 }
 function refresh() {

@@ -1,3 +1,11 @@
+# v1.0.0-rc.2
+
+- One headless Core Protocol for filesystem and Studio source planning.
+- Separate candidate distributions for `@ivdni/visual-engine` and `@ivdni/mcp`.
+- The CLI, Vite adapter and Playground retain their reference and diagnostic roles.
+- Real Codex app-server discovery and read-only inspection passed. Gemini CLI connected to the stdio server. Gemini tool invocation remains unverified.
+- The IVDNI Code integration lives on its product branch. See [ROADMAP.md](ROADMAP.md) for remaining stable release gates.
+
 # v1.0.0-rc.1
 
 - Review cross-file transactions with durable undo, conflict checks, and interrupted-write recovery.

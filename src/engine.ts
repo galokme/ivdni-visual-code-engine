@@ -1,21 +1,13 @@
 import { lstat, readFile, writeFile, rename, unlink, chmod } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { createTwoFilesPatch } from 'diff';
-import { registerStructure, structuralEdit } from './structure.js';
-import { digest, insertStyles } from './source.js';
+import { SourceIndex, isSourcePath } from './core.js';
 import { Journal, type Image, type RecordSet } from './journal.js';
 import { instrument, replacement, validate } from './adapters.js';
-import type { Edit, Plan, Site, Target, Manifest, History } from './contracts.js';
+import type { Edit, Plan, Manifest, History } from './contracts.js';
 
 export async function checkedPath(root: string, file: string) {
-  if (
-    !file ||
-    file.includes(':') ||
-    path.isAbsolute(file) ||
-    file.split(/[\\/]/).some((p) => !p || p === '..' || p.startsWith('.') || p === 'node_modules') ||
-    !/[.](tsx|jsx|css|html|vue|svelte)$/.test(file)
-  )
+  if (!isSourcePath(file) || path.isAbsolute(file))
     throw Error('OUTSIDE_PROJECT');
   let current = path.resolve(root);
   if ((await lstat(current)).isSymbolicLink()) throw Error('SYMLINK_ROOT');
@@ -76,8 +68,7 @@ async function commit(
   }
 }
 export class Engine {
-  private readonly files = new Map<string, Site[]>();
-  private readonly targets = new Map<string, Target>();
+  private readonly index = new SourceIndex({ instrument, replacement, validate });
   private pending: RecordSet[] = [];
   private past: RecordSet[] = [];
   private future: RecordSet[] = [];
@@ -121,99 +112,22 @@ export class Engine {
         this.recovery = undefined;
       }));
   }
-  invalidate(file: string) {
-    for (const s of this.files.get(file) ?? []) {
-      for (const t of s.targets) this.targets.delete(t.id);
-      if (s.override) this.targets.delete(s.override.id);
-    }
-    this.files.delete(file);
-  }
+  invalidate(file: string) { this.index.invalidate(file); }
   async transform(file: string, code: string) {
     if (this.interrupted) await this.recover();
     this.invalidate(file);
     if (Buffer.byteLength(code) > 1024 * 1024) return null;
     const current = await readFile(await checkedPath(this.root, file));
     if (!current.equals(Buffer.from(code))) return null;
-    const { sites, ...result } = instrument(file, code);
-    if (!sites.length) return null;
-    if (/\.[jt]sx$/.test(file)) registerStructure(sites);
-    this.files.set(file, sites);
-    for (const s of sites) {
-      for (const t of s.targets) this.targets.set(t.id, t);
-      if (s.override) this.targets.set(s.override.id, s.override);
-    }
-    return result;
+    return this.index.transform(file, code);
   }
-  manifest(): Manifest {
-    return {
-      version: 2,
-      writable: this.writable,
-      sites: structuredClone([...this.files.values()].flat()),
-    };
-  }
+  manifest(): Manifest { return this.index.manifest(this.writable); }
   history(): History {
     return structuredClone({ undo: this.past.map((r) => r.plan), redo: this.future.map((r) => r.plan) });
   }
   async plan(edits: Edit[]): Promise<Plan> {
     if (this.interrupted) await this.recover();
-    if (!Array.isArray(edits) || !edits.length || edits.length > 32) throw Error('INVALID_BATCH');
-    const groups = new Map<string, { target: Target; value: string }[]>();
-    for (const edit of edits) {
-      const id = edit?.target;
-      if (typeof id !== 'string') throw Error('UNKNOWN_OR_STALE_TARGET');
-      let target = this.targets.get(id);
-      if (!target) {
-        const colon = id.lastIndexOf(':');
-        const base = this.targets.get(id.slice(0, colon));
-        if (colon > 0 && base?.insert) target = { ...base, id, field: id.slice(colon + 1) };
-      }
-      if (!target) throw Error('UNKNOWN_OR_STALE_TARGET');
-      if (!groups.has(target.file)) groups.set(target.file, []);
-      groups.get(target.file)!.push({ target, value: edit.value });
-    }
-    const images: Image[] = [],
-      plan: Plan = { id: randomUUID(), changes: [] };
-    let size = 0;
-    for (const [file, items] of groups) {
-      const before = await readFile(await checkedPath(this.root, file), 'utf8'),
-        beforeHash = digest(before);
-      let after = before,
-        limit = before.length;
-      if ((size += before.length) > 2048 * 1024) throw Error('BATCH_TOO_LARGE');
-      const insertions = new Map<number, typeof items>();
-      const patches: typeof items = [];
-      for (const { target, value } of items) {
-        if (beforeHash !== target.hash) throw Error('STALE_SOURCE: ' + file);
-        if (target.insert) {
-          if (!insertions.has(target.start)) insertions.set(target.start, []);
-          insertions.get(target.start)!.push({ target, value });
-        } else if (target.kind === 'structure') patches.push(structuralEdit(target, value, before));
-        else patches.push({ target, value: replacement(target, value) });
-      }
-      for (const group of insertions.values()) {
-        patches.push({ target: group[0].target, value: insertStyles(group) });
-      }
-      const attributes = new Set<string>();
-      for (const { target: t, value } of patches.sort((a, b) => b.target.start - a.target.start)) {
-        if (t.end > limit) throw Error('OVERLAPPING_EDITS');
-        if (t.kind === 'structure' && t.start === t.end) {
-          if (attributes.has(t.id)) throw Error('OVERLAPPING_EDITS');
-          attributes.add(t.id);
-        }
-        after = after.slice(0, t.start) + value + after.slice(t.end);
-        limit = t.start;
-      }
-      if (after === before) continue;
-      validate(file, after);
-      const diff = createTwoFilesPatch(file, file, before, after, 'before', 'after', {
-        context: 3,
-        timeout: 1000,
-      });
-      if (!diff) throw Error('DIFF_TIMEOUT');
-      plan.changes.push({ file, beforeHash, afterHash: digest(after), diff });
-      images.push({ file, before, after });
-    }
-    if (!images.length) throw Error('NO_CHANGE');
+    const {plan, images} = await this.index.prepare(edits, async file => readFile(await checkedPath(this.root, file), 'utf8'));
     this.pending = [...this.pending.slice(-9), { plan, images }];
     return structuredClone(plan);
   }

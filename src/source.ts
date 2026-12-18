@@ -1,12 +1,13 @@
 import ts from 'typescript';
 import postcss from 'postcss';
 import MagicString from 'magic-string';
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type { Site, Target } from './contracts.js';
 
 import { properties } from './style-properties.js';
 import { utilityStyle, rewriteUtility } from './utilities.js';
-export const digest = (s: string) => createHash('sha256').update(s).digest('hex');
+export const digest = (s: string) => bytesToHex(sha256(new TextEncoder().encode(s)));
 const tokenName = /^--[a-zA-Z_][a-zA-Z0-9_-]*$/;
 const cssName = (key: string) => key.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 function literal(n?: ts.Node) {

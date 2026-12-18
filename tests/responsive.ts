@@ -72,6 +72,15 @@ try {
   await page.click('#compare');
   await app.locator('h1').click();
   await app.locator('.subtitle').click({ modifiers: ['Control'] });
+  const historyRefresh = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/__ivdni/rpc') &&
+      response.request().postDataJSON()?.action === 'history',
+  );
+  await page.locator('#window iframe').evaluate((frame) => {
+    (frame as HTMLIFrameElement).contentWindow!.dispatchEvent(new Event('ivdni:updated'));
+  });
+  await historyRefresh;
   await page.getByLabel('Local property').selectOption('font-size');
   assert.equal(await page.getByLabel('Local value').getAttribute('placeholder'), 'Mixed');
   await page.getByLabel('Local value').fill('28px');
