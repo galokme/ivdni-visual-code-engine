@@ -218,6 +218,7 @@ function preview() {
   for (const restore of restores.reverse()) restore();
   restores = [];
   const invalid = [...edits.values()].some((e) => e.invalid);
+  const requiresBuild = [...edits.values()].some(({ target }) => target.utility);
   $('review').disabled = !edits.size || invalid;
   $('reset').hidden = !edits.size;
   for (const doc of [frame.contentDocument, comparison?.firstChild?.contentDocument]) {
@@ -227,7 +228,9 @@ function preview() {
     invalid
       ? 'Check the CSS value'
       : edits.size
-        ? 'Local preview · ' + edits.size + ' pending'
+        ? (requiresBuild ? 'Utility preview after rebuild · ' : 'Local preview · ') +
+          edits.size +
+          ' pending'
         : 'Connected',
     invalid,
   );
@@ -248,7 +251,7 @@ function* sourceRules(container, id) {
 }
 function previewDocument(doc) {
   for (const { target: t, value, invalid } of edits.values()) {
-    if (invalid || t.kind === 'structure') continue;
+    if (invalid || t.kind === 'structure' || t.utility) continue;
     if (t.kind === 'css') {
       const rules = [...doc.styleSheets].flatMap((sheet) => [
         ...sourceRules(sheet, t.id.split(':')[0]),
@@ -455,6 +458,8 @@ function render() {
           matches,
         );
         b.append(el('div', 'sub mono', t.file + ':' + t.line + (t.matches > 1 ? ' · Shared' : '')));
+        if (t.utility)
+          b.append(el('div', 'sub', 'Review the class rewrite, then check the compiled result.'));
         if (t.context?.length) b.append(el('div', 'sub', t.context.join(' / ')));
         groups.set(key, b);
       }

@@ -17,7 +17,8 @@ function ownerOf(node: ts.Node) {
   for (let n: ts.Node | undefined = node.parent; n; n = n.parent) {
     if (ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n)) {
       const name =
-        n.name?.getText() ?? (ts.isVariableDeclaration(n.parent) ? n.parent.name.getText() : undefined);
+        n.name?.getText() ??
+        (ts.isVariableDeclaration(n.parent) ? n.parent.name.getText() : undefined);
       if (name && /^[A-Z]/.test(name)) return { name, node: n };
     }
   }
@@ -168,6 +169,9 @@ export function instrument(file: string, code: string, hostOnly = false) {
         const s = site(tag, full.getStart(), full.end),
           owner = ownerOf(node);
         s.component = owner?.name;
+        const dynamic = (name: string) => {
+          (s.dynamic ??= []).push(name);
+        };
         if (host) {
           ms.appendLeft(
             node.end - (ts.isJsxOpeningElement(node) ? 1 : 2),
@@ -186,7 +190,10 @@ export function instrument(file: string, code: string, hostOnly = false) {
             } else if (ts.isJsxExpression(child) && child.expression) {
               const val = literal(child);
               if (val) target(s, 'text', 'text', child.getStart(), child.end, val.text);
-              else s.binding = directProp(child.expression, owner);
+              else {
+                s.binding = directProp(child.expression, owner);
+                if (!s.binding) dynamic('text expression');
+              }
             }
           }
           if (ts.isJsxElement(full.parent) || ts.isJsxFragment(full.parent))
@@ -203,9 +210,6 @@ export function instrument(file: string, code: string, hostOnly = false) {
           );
           ms.appendLeft(s.end, ')' + (child ? '}' : ''));
         }
-        const dynamic = (name: string) => {
-          (s.dynamic ??= []).push(name);
-        };
         if (attr.some(ts.isJsxSpreadAttribute)) dynamic('spread');
         else {
           if (attr.filter((a) => ts.isJsxAttribute(a) && a.name.getText() === 'style').length > 1)
@@ -242,7 +246,8 @@ export function instrument(file: string, code: string, hostOnly = false) {
             if (key === 'css') dynamic('css-in-js');
             if (key !== 'style') continue;
             insertion = undefined;
-            const obj = a.initializer && ts.isJsxExpression(a.initializer) && a.initializer.expression;
+            const obj =
+              a.initializer && ts.isJsxExpression(a.initializer) && a.initializer.expression;
             if (
               !obj ||
               !ts.isObjectLiteralExpression(obj) ||
@@ -355,7 +360,12 @@ export function insertStyles(items: { target: Target; value: string }[]) {
   const seen = new Set<string>();
   const pairs = items
     .map(({ target: t, value }) => {
-      if (!t.insert || !properties.has(t.field) || t.blocked?.includes(t.field) || seen.has(t.field))
+      if (
+        !t.insert ||
+        !properties.has(t.field) ||
+        t.blocked?.includes(t.field) ||
+        seen.has(t.field)
+      )
         throw Error('INVALID_OVERRIDE');
       seen.add(t.field);
       const key = t.field.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
