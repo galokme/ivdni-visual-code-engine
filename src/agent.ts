@@ -44,6 +44,7 @@ async function result(run: () => Promise<unknown>) {
 export function createAgentServer(url: string, write = false) {
   const server = new McpServer({ name: 'ivdni', version: '0.2.0' });
   const plans = new Map<string, Plan>();
+  const reviewed = new WeakSet<Plan>();
   const id = z.string().uuid();
   const dimension = z.number().int().min(1).max(4096);
   const read = { readOnlyHint: true };
@@ -106,6 +107,7 @@ export function createAgentServer(url: string, write = false) {
       result(async () => {
         const plan = plans.get(id);
         if (!plan) throw Error('UNKNOWN_PLAN');
+        reviewed.add(plan);
         return plan;
       }),
   );
@@ -122,6 +124,7 @@ export function createAgentServer(url: string, write = false) {
         ({ id }) =>
           result(async () => {
             if (action === 'apply' && !plans.has(id)) throw Error('UNKNOWN_PLAN');
+            if (action === 'apply' && !reviewed.has(plans.get(id)!)) throw Error('REVIEW_REQUIRED');
             const transaction = await (await connect(url))[action](id);
             plans.delete(id);
             return transaction;

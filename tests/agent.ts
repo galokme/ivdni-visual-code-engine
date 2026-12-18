@@ -19,7 +19,10 @@ await writeFile(
   root + '/main.tsx',
   'import { createRoot } from "react-dom/client";import { App } from "./App";createRoot(document.body).render(<App/>);',
 );
-await writeFile(root + '/index.html', '<body><script type="module" src="/main.tsx"></script></body>');
+await writeFile(
+  root + '/index.html',
+  '<body><script type="module" src="/main.tsx"></script></body>',
+);
 const vite = await createServer({
   root,
   configFile: false,
@@ -55,6 +58,7 @@ try {
   const target = selection.controls.find((c) => c.kind === 'text')!.id;
   const plan: Plan = await call('plan', { edits: [{ target, value: 'Updated' }] });
   const { id } = plan;
+  await assert.rejects(call('apply', { id }), /REVIEW_REQUIRED/);
   assert.deepEqual(await call('review', { id }), plan);
   const read = () => readFile(root + '/' + file, 'utf8');
   assert.equal(await read(), source);
@@ -77,8 +81,9 @@ try {
     assert.equal(await read(), reviewed);
     const updated = parse({ [file]: await read() });
     assert.equal(
-      resolveCodeNode(updated, await call('manifest'), 'header').targets.find((t) => t.kind === 'text')!
-        .value,
+      resolveCodeNode(updated, await call('manifest'), 'header').targets.find(
+        (t) => t.kind === 'text',
+      )!.value,
       'Updated',
     );
     console.log('PASS IVDNI Code parseProject → resolve → review → write → reparse');
