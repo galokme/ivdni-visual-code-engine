@@ -99,3 +99,21 @@ and [Security](SECURITY.md). The private IVDNI Code integration test needs the
 host repository and its dependencies available locally. Run
 `IVDNI_CODE_ROOT=/path/to/ivdni npm run test:host` to compile, inspect, review,
 apply, reimport to IR, and undo using the host's real compiler and parser.
+
+## RC.2 package migration
+
+Install the two candidate tarballs together when MCP is needed. The engine
+retains `ivdni`, `/vite`, `/browser`, and `/host`. The MCP server implementation
+and its `createAgentServer` and `serveStdio` exports now live in `@ivdni/mcp`.
+The engine's `ivdni mcp` command forwards to the installed MCP package.
+`@ivdni/visual-engine/snapshot` is the browser-safe Studio worker entry.
+
+Configure external clients to run `ivdni-mcp --url http://127.0.0.1:5173/`.
+The client must start with a trusted project. Keep `--write` disabled for
+discovery and inspection. See `scripts/codex-mcp-smoke.mjs` for a real Codex
+app-server discovery and read-only tool call with no model turn.
+
+Public queries for both package names returned HTTP 404, and npm identity was
+unavailable on the development machine. Verify authorization to publish inside
+the scope before stable release. Candidate packages are private and distributed
+as local archives.

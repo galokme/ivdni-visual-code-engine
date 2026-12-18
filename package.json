@@ -1,6 +1,6 @@
 {
-  "name": "ivdni-visual-to-source-engine",
-  "version": "1.0.0-rc.1",
+  "name": "@ivdni/visual-engine",
+  "version": "1.0.0-rc.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,23 +10,25 @@
     "prepack": "npm run build:sdk",
     "test:security": "tsx --test tests/*.test.ts",
     "demo": "npm run build:sdk && tsx tests/browser.ts",
-    "verify": "npm run build && tsx tests/browser.ts && tsx tests/canvas.ts && tsx tests/structure-browser.ts && tsx tests/responsive.ts && tsx tests/native.ts && tsx tests/agent.ts && tsx tests/frameworks.ts",
+    "verify": "npm run build && npm run build --workspace @ivdni/mcp && tsx tests/browser.ts && tsx tests/canvas.ts && tsx tests/structure-browser.ts && tsx tests/responsive.ts && tsx tests/native.ts && tsx tests/agent.ts && tsx tests/frameworks.ts",
     "test": "npm run test:security && npm run verify",
-    "test:agent": "npm run build:sdk && tsx tests/agent.ts",
+    "test:agent": "npm run build:mcp && tsx tests/agent.ts",
     "test:host": "npm run build:sdk && tsx tests/host.ts",
-    "test:next": "npm run build:sdk && node tests/next.mjs"
+    "test:next": "npm run build:sdk && node tests/next.mjs",
+    "build:mcp": "npm run build:sdk && npm run build --workspace @ivdni/mcp"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@noble/hashes": "^2.5.1",
     "diff": "^9.0.0",
     "magic-string": "^0.30.17",
     "parse5": "^7.3.0",
     "postcss": "^8.5.3",
-    "typescript": "^5.8.3",
-    "zod": "^4.0.0"
+    "typescript": "^5.8.3"
   },
   "devDependencies": {
+    "@ivdni/visual-engine": "file:.",
     "@jridgewell/trace-mapping": "^0.3.31",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
     "@types/diff": "^7.0.2",
     "@types/node": "^22.15.29",
@@ -49,7 +51,7 @@
   "engines": {
     "node": ">=22.12.0"
   },
-  "description": "Local visual source editor for React and Vite with reviewable transactions",
+  "description": "Headless source editing and reviewable transactions for IVDNI Code and development tools",
   "bin": {
     "ivdni": "./dist/cli.js"
   },
@@ -62,7 +64,8 @@
     "THIRD_PARTY_LICENSES.md",
     "THIRD_PARTY_NOTICES.md",
     "SECURITY.md",
-    "INTEGRATION_NOTES.md"
+    "INTEGRATION_NOTES.md",
+    "ROADMAP.md"
   ],
   "exports": {
     ".": {
@@ -88,6 +91,18 @@
     "./next-loader": {
       "types": "./dist/next-loader.d.ts",
       "default": "./dist/next-loader.js"
+    },
+    "./inspect": {
+      "types": "./dist/inspect.d.ts",
+      "import": "./dist/inspect.js"
+    },
+    "./snapshot": {
+      "types": "./dist/snapshot.d.ts",
+      "import": "./dist/snapshot.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "import": "./dist/protocol.js"
     }
   },
   "peerDependencies": {
@@ -106,5 +121,8 @@
     "svelte": {
       "optional": true
     }
-  }
+  },
+  "workspaces": [
+    "packages/mcp"
+  ]
 }

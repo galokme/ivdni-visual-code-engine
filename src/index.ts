@@ -5,3 +5,4 @@ export { instrument } from './source.js';
 export { adapterFor, adapters, nextLoaderPath } from './adapters.js';
 export type { StructureOperation } from './structure.js';
 export { editorMiddleware } from './middleware.js';
+export { CORE_PROTOCOL, dispatch } from './protocol.js';

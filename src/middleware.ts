@@ -1,3 +1,4 @@
+import { CORE_PROTOCOL, dispatch } from './protocol.js';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
@@ -72,31 +73,15 @@ export function editorMiddleware(
         if (body.length > 65536) return fail('REQUEST_TOO_LARGE', 413);
       }
       const { action, data } = JSON.parse(body);
-      let result;
-      switch (action) {
-        case 'manifest':
-          for (const file of options.files ?? []) {
-            engine.invalidate(file);
-            const name = await checkedPath(root, file);
-            await engine.transform(file, await readFile(name, 'utf8'));
-          }
-          result = engine.manifest();
-          break;
-        case 'plan':
-          result = await engine.plan(data);
-          break;
-        case 'history':
-          result = engine.history();
-          break;
-        case 'apply':
-        case 'undo':
-        case 'redo':
-          result = await engine.run(action, data);
-          options.committed?.(result, action);
-          break;
-        default:
-          return fail('UNKNOWN_ACTION');
-      }
+      if (action === 'manifest')
+        for (const file of options.files ?? []) {
+          const name = await checkedPath(root, file);
+          await engine.transform(file, await readFile(name, 'utf8'));
+        }
+      const result = await dispatch(engine, action, data);
+      if ((action === 'apply' || action === 'undo' || action === 'redo') && 'changes' in result)
+        options.committed?.(result, action);
+      res.setHeader('X-IVDNI-Protocol', CORE_PROTOCOL);
       res.setHeader('content-type', 'application/json');
       res.end(JSON.stringify(result));
     } catch (e) {
