@@ -21,6 +21,7 @@ const assets = new Map([
 export function visualCode(options: Options = {}): Plugin {
   let root: string, engine: Engine;
   const session = randomUUID();
+  const pendingRefresh = new Map<string, ReturnType<typeof setTimeout>>();
   const rel = (id: string) => path.relative(root, id).split(path.sep).join('/');
   return {
     name: 'ivdni:visual-code',
@@ -36,6 +37,9 @@ export function visualCode(options: Options = {}): Plugin {
         const addr = server.httpServer?.address();
         if (addr && typeof addr !== 'string')
           server.config.logger.info('  IVDNI editor → http://127.0.0.1:' + addr.port + '/__ivdni/');
+      });
+      server.httpServer?.once('close', () => {
+        for (const timer of pendingRefresh.values()) clearTimeout(timer);
       });
       server.watcher.on('unlink', (file) => engine.invalidate(rel(file)));
       server.middlewares.use(async (req, res, next) => {
@@ -103,6 +107,21 @@ export function visualCode(options: Options = {}): Plugin {
             case 'undo':
             case 'redo':
               result = await engine.run(action, data);
+              // Atomic saves in quick succession can be coalesced by the file watcher.
+              // Retrigger Vite only if the loaded manifest still refers to the old bytes.
+              for (const change of result.changes) {
+                const { file } = change;
+                const expected = action === 'undo' ? change.beforeHash : change.afterHash;
+                clearTimeout(pendingRefresh.get(file));
+                pendingRefresh.set(
+                  file,
+                  setTimeout(() => {
+                    pendingRefresh.delete(file);
+                    if (engine.manifest().sites.some((s) => s.file === file && s.hash !== expected))
+                      server.watcher.emit('change', path.resolve(root, file));
+                  }, 500),
+                );
+              }
               break;
             default:
               return fail('UNKNOWN_ACTION');
@@ -133,7 +152,7 @@ export function visualCode(options: Options = {}): Plugin {
     transform: {
       order: 'pre',
       async handler(code, id, opts) {
-        if (id.endsWith(".css?direct")) id = id.slice(0, -7);
+        if (id.endsWith('.css?direct')) id = id.slice(0, -7);
         if (
           (opts?.ssr && !/[.](vue|svelte)$/.test(id)) ||
           id.includes('?') ||
