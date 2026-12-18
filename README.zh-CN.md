@@ -36,7 +36,9 @@ npx ivdni serve --write
 
 ## 边界与验证
 
-面向本地可信、客户端渲染的 JSX/TSX。支持字面量、可追溯的直接属性、部分内联字符串样式、普通 CSS 与 CSS Modules。匹配数量来自当前页面。遇到动态表达式、无法确认的组件参数或不支持的 CSS 来源时，请手工检查。撤销栈只在服务进程内保留。请保留 Git 工作区备份。
+[研发验收矩阵](docs/phase-matrix.md) · [框架兼容性](docs/frameworks.md) · [测试报告](docs/verification.md) · [演示录屏](docs/editor.mp4)
+
+候选版提供画布拖拽与尺寸调整、混合属性批量编辑、双视口断点预览、CSS 变量编辑、受限 JSX 结构重构和 MCP 接入。匹配数量来自当前页面。动态表达式和无法确认的样式来源交由人工审阅。已提交的撤销历史保存在本地事务日志，重启后可恢复。
 
 执行 `npx playwright install chromium` 后运行 `npm test`。浏览器测试在临时项目中进行，运行证据写入 `evidence/`。生产构建仅包含样例应用，SDK 与类型声明单独输出至 `dist/`。
 
