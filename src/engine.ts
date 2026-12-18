@@ -2,18 +2,11 @@ import { lstat, readFile, writeFile, rename, unlink, chmod } from 'node:fs/promi
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
-import { digest, instrument, replacement, validate } from './source.js';
+import { digest } from './source.js';
+import { Journal, type Image, type RecordSet } from './journal.js';
+import { instrument, replacement, validate } from './source.js';
 import type { Edit, Plan, Site, Target, Manifest, History } from './contracts.js';
 
-interface Image {
-  file: string;
-  before: string;
-  after: string;
-}
-interface RecordSet {
-  plan: Plan;
-  images: Image[];
-}
 export async function checkedPath(root: string, file: string) {
   if (
     !file ||
@@ -36,7 +29,7 @@ async function atomic(root: string, file: string, expected: string, next: string
   const name = await checkedPath(root, file),
     temp = name + '.' + randomUUID() + '.tmp';
   const mode = (await lstat(name)).mode & 0o777;
-  await writeFile(temp, next, { flag: 'wx', mode: 0o600 });
+  await writeFile(temp, next, { flag: 'wx', mode: 0o600, flush: true });
   try {
     await chmod(temp, mode);
     if ((await readFile(await checkedPath(root, file), 'utf8')) !== expected)
@@ -46,20 +39,27 @@ async function atomic(root: string, file: string, expected: string, next: string
     await unlink(temp).catch(() => {});
   }
 }
-async function commit(root: string, images: Image[], reverse: boolean) {
+async function commit(
+  root: string,
+  images: Image[],
+  reverse: boolean,
+  checkpoint: (batch?: Image[]) => void,
+  finish: () => void,
+) {
   const batch = images.map(({ file, before, after }) =>
     reverse ? { file, before: after, after: before } : { file, before, after },
   );
   for (const { file, before } of batch) {
-    if ((await readFile(await checkedPath(root, file), 'utf8')) !== before)
-      throw Error('CONFLICT: ' + file);
+    if ((await readFile(await checkedPath(root, file), 'utf8')) !== before) throw Error('CONFLICT: ' + file);
   }
+  checkpoint(batch);
   const done: Image[] = [];
   try {
     for (const img of batch) {
       await atomic(root, img.file, img.before, img.after);
       done.push(img);
     }
+    finish();
   } catch (error) {
     const failed: string[] = [];
     for (const img of done.reverse()) {
@@ -70,6 +70,7 @@ async function commit(root: string, images: Image[], reverse: boolean) {
       }
     }
     if (failed.length) throw Error('RECOVERY_REQUIRED: ' + failed.join(', '));
+    checkpoint();
     throw error;
   }
 }
@@ -80,15 +81,51 @@ export class Engine {
   private past: RecordSet[] = [];
   private future: RecordSet[] = [];
   private tail = Promise.resolve();
+  private readonly journal?: Journal;
+  private recovery?: Promise<void>;
+  private interrupted = false;
   constructor(
     readonly root: string,
     readonly writable = false,
-  ) {}
+  ) {
+    if (writable) {
+      this.journal = new Journal(root);
+      const state = this.journal.read();
+      this.past = state.past;
+      this.future = state.future;
+      this.interrupted = !!state.inflight;
+    }
+  }
+  private async restore() {
+    const { past, future, inflight } = this.journal!.read();
+    if (inflight) {
+      const changed: Image[] = [];
+      for (const img of inflight) {
+        const current = await readFile(await checkedPath(this.root, img.file), 'utf8');
+        if (current === img.after) changed.push(img);
+        else if (current !== img.before) throw Error('RECOVERY_REQUIRED: ' + img.file);
+      }
+      for (const img of changed.reverse()) await atomic(this.root, img.file, img.after, img.before);
+      this.journal!.save({ past, future });
+    }
+    this.past = past;
+    this.future = future;
+    this.interrupted = false;
+  }
+  async recover(): Promise<void> {
+    if (!this.journal) throw Error('READ_ONLY');
+    return (this.recovery ??= this.journal
+      .exclusive(() => this.restore())
+      .finally(() => {
+        this.recovery = undefined;
+      }));
+  }
   invalidate(file: string) {
     for (const s of this.files.get(file) ?? []) for (const t of s.targets) this.targets.delete(t.id);
     this.files.delete(file);
   }
   async transform(file: string, code: string) {
+    if (this.interrupted) await this.recover();
     this.invalidate(file);
     if (Buffer.byteLength(code) > 1024 * 1024) return null;
     const current = await readFile(await checkedPath(this.root, file));
@@ -110,6 +147,7 @@ export class Engine {
     return structuredClone({ undo: this.past.map((r) => r.plan), redo: this.future.map((r) => r.plan) });
   }
   async plan(edits: Edit[]): Promise<Plan> {
+    if (this.interrupted) await this.recover();
     if (!Array.isArray(edits) || !edits.length || edits.length > 32) throw Error('INVALID_BATCH');
     const groups = new Map<string, { target: Target; value: string }[]>();
     for (const edit of edits) {
@@ -151,16 +189,40 @@ export class Engine {
     const task = this.tail.then(async () => {
       if (!this.writable) throw Error('READ_ONLY');
       if (!['apply', 'undo', 'redo'].includes(action)) throw Error('INVALID_ACTION');
-      const pool = action === 'apply' ? this.pending : action === 'undo' ? this.past : this.future;
-      const item = action === 'apply' ? pool.find((r) => r.plan.id === id) : pool.at(-1);
-      if (!item || item.plan.id !== id) throw Error('STALE_TRANSACTION');
-      await commit(this.root, item.images, action === 'undo');
-      pool.splice(pool.indexOf(item), 1);
-      if (action === 'apply') this.future = [];
-      const dest = action === 'undo' ? this.future : this.past;
-      dest.push(item);
-      if (dest.length > 20) dest.shift();
-      return structuredClone(item.plan);
+      const journal = this.journal!;
+      return journal.exclusive(async () => {
+        await this.restore();
+        const pool = action === 'apply' ? this.pending : action === 'undo' ? this.past : this.future;
+        const item = action === 'apply' ? pool.find((r) => r.plan.id === id) : pool.at(-1);
+        if (!item || item.plan.id !== id) throw Error('STALE_TRANSACTION');
+        const past = this.past.slice();
+        const future = action === 'apply' ? [] : this.future.slice();
+        if (action === 'undo') past.pop();
+        if (action === 'redo') future.pop();
+        const dest = action === 'undo' ? future : past;
+        dest.push(item);
+        if (dest.length > 20) dest.shift();
+        let checkpointed = false;
+        try {
+          await commit(
+            this.root,
+            item.images,
+            action === 'undo',
+            (inflight) => {
+              journal.save({ past: this.past, future: this.future, inflight });
+              checkpointed = !!inflight;
+            },
+            () => journal.save({ past, future }),
+          );
+        } catch (error) {
+          this.interrupted = checkpointed;
+          throw error;
+        }
+        if (action === 'apply') pool.splice(pool.indexOf(item), 1);
+        this.past = past;
+        this.future = future;
+        return structuredClone(item.plan);
+      });
     });
     this.tail = task.then(
       () => {},
