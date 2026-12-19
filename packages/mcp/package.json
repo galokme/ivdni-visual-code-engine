@@ -1,16 +1,26 @@
 {
   "name": "@ivdni/mcp",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "type": "module",
   "private": true,
   "description": "MCP adapter for IVDNI Visual Engine Core Protocol",
   "license": "MIT",
-  "engines": { "node": ">=22.12.0" },
-  "files": ["dist", "cli.js", "LICENSE"],
-  "bin": { "ivdni-mcp": "./cli.js" },
-  "exports": { ".": "./dist/server.js" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist",
+    "cli.js",
+    "LICENSE"
+  ],
+  "bin": {
+    "ivdni-mcp": "./cli.js"
+  },
+  "exports": {
+    ".": "./dist/server.js"
+  },
   "dependencies": {
-    "@ivdni/visual-engine": "1.0.0-rc.2",
+    "@ivdni/visual-engine": "1.0.0-rc.3",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.0.0"
   },

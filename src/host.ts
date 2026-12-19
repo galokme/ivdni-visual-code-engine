@@ -1,4 +1,4 @@
-import { applyPatch } from 'diff';
+import { applySnapshotPlan } from './snapshot.js';
 import { digest } from './source.js';
 import type { Manifest, Plan } from './contracts.js';
 
@@ -28,15 +28,7 @@ export function resolveCodeNode(project: CodeProject, manifest: Manifest, ivdniI
 export function reviewCodeFiles(project: CodeProject, plan: Plan) {
   if (project.mappingVersion !== 1 || project.status !== 'complete')
     throw Error('UNSUPPORTED_PROJECT');
-  const files = { ...project.files };
-  for (const { file, beforeHash, afterHash, diff } of plan.changes) {
-    if (!Object.hasOwn(files, file) || digest(files[file]) !== beforeHash)
-      throw Error('STALE_SOURCE: ' + file);
-    const next = applyPatch(files[file], diff);
-    if (next === false || digest(next) !== afterHash) throw Error('PATCH_MISMATCH: ' + file);
-    files[file] = next;
-  }
-  return { files };
+  return { files: applySnapshotPlan(project.files, plan) };
 }
 
 export interface HostMapping {

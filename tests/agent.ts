@@ -1,3 +1,4 @@
+import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import assert from 'node:assert/strict';
@@ -29,7 +30,18 @@ const vite = await createServer({
   plugins: [visualCode({ write: true }), react()],
   server: { host: '127.0.0.1', port: 0 },
 });
-const client = new Client({ name: 'ivdni-integration', version: '1' });
+const client = new Client(
+  { name: 'ivdni-integration', version: '1' },
+  { capabilities: { elicitation: { form: {} } } },
+);
+const unsupported = new Client({ name: 'ivdni-no-approval', version: '1' });
+let approve = false;
+let approvalCount = 0;
+client.setRequestHandler(ElicitRequestSchema, ({ params }) => {
+  assert.match(params.message, /App\.tsx/);
+  approvalCount++;
+  return approve ? { action: 'accept', content: { approve: true } } : { action: 'decline' };
+});
 const readonly = new Client({ name: 'ivdni-reviewer', version: '1' });
 try {
   await vite.listen();
@@ -42,6 +54,9 @@ try {
     'plan',
     'review',
   ]);
+  await unsupported.connect(
+    new StdioClientTransport({ command: process.execPath, args: [...args, '--write'] }),
+  );
   await client.connect(
     new StdioClientTransport({ command: process.execPath, args: [...args, '--write'] }),
   );
@@ -74,7 +89,13 @@ try {
     assert.equal(parse(next.files).status, 'complete');
     assert.throws(() => reviewCodeFiles(parse(next.files), plan), /STALE_SOURCE/);
   }
+  await assert.rejects(call('apply', { id }), /APPROVAL_DENIED/);
+  assert.equal(await read(), source);
+  approve = true;
   await call('apply', { id });
+  const denied = await unsupported.callTool({ name: 'undo', arguments: { id } });
+  assert.ok(denied.isError);
+  assert.match(JSON.stringify(denied.content), /APPROVAL_UNAVAILABLE/);
   assert.match(await read(), /Updated/);
   assert.equal((await call('inspect', { selector: 'h1' })).text, 'Updated');
   if (parse) {
@@ -95,11 +116,12 @@ try {
   assert.match(await read(), /Updated/);
   await call('undo', { id });
   assert.equal(await read(), source);
+  assert.equal(approvalCount, 5);
   console.log(
     'PASS MCP stdio read/write capabilities, inspect, plan, review, write, render, history, undo and redo',
   );
 } finally {
-  await Promise.all([client.close(), readonly.close()]);
+  await Promise.all([client.close(), readonly.close(), unsupported.close()]);
   await vite.close();
   await rm(root, { recursive: true, force: true });
 }

@@ -7,7 +7,11 @@ import type { Plan } from '@ivdni/visual-engine';
 
 async function result(run: () => Promise<unknown>) {
   try {
-    return { content: [{ type: 'text' as const, text: JSON.stringify(await run()) }] };
+    const value = await run();
+    return {
+      structuredContent: { value },
+      content: [{ type: 'text' as const, text: JSON.stringify(value) }],
+    };
   } catch (e) {
     return {
       isError: true,
@@ -17,9 +21,10 @@ async function result(run: () => Promise<unknown>) {
 }
 
 export function createAgentServer(url: string, write = false) {
-  const server = new McpServer({ name: 'ivdni', version: '1.0.0-rc.2' });
+  const server = new McpServer({ name: 'ivdni', version: '1.0.0-rc.3' });
   const plans = new Map<string, Plan>();
   const reviewed = new WeakSet<Plan>();
+  let mutationPending = false;
   const id = z.string().uuid();
   const dimension = z.number().int().min(1).max(4096);
   const read = { readOnlyHint: true };
@@ -92,17 +97,48 @@ export function createAgentServer(url: string, write = false) {
         action,
         {
           description:
-            action + ' one approved transaction by ID. Inspect again afterwards. Stop on conflict.',
+            action + ' a transaction by ID with explicit client confirmation. Stop on conflict.',
           inputSchema: { id },
           annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
         },
-        ({ id }) =>
+        ({ id }, { signal }) =>
           result(async () => {
-            if (action === 'apply' && !plans.has(id)) throw Error('UNKNOWN_PLAN');
-            if (action === 'apply' && !reviewed.has(plans.get(id)!)) throw Error('REVIEW_REQUIRED');
-            const transaction = await (await connect(url))[action](id);
-            plans.delete(id);
-            return transaction;
+            if (mutationPending) throw Error('APPROVAL_IN_PROGRESS');
+            mutationPending = true;
+            try {
+              const api = await connect(url);
+              if (!(await api.manifest()).writable) throw Error('READ_ONLY');
+              const plan =
+                action === 'apply' ? plans.get(id) : (await api.history())[action].at(-1);
+              if (!plan || plan.id !== id)
+                throw Error(action === 'apply' ? 'UNKNOWN_PLAN' : 'STALE_TRANSACTION');
+              if (action === 'apply' && !reviewed.has(plan)) throw Error('REVIEW_REQUIRED');
+              if (!server.server.getClientCapabilities()?.elicitation?.form)
+                throw Error('APPROVAL_UNAVAILABLE');
+              const paths = plan.changes.map((change) => change.file).join('\n');
+              const approval = await server.server.elicitInput(
+                {
+                  mode: 'form',
+                  message: 'Confirm ' + action + ' for transaction ' + id + '\n' + paths,
+                  requestedSchema: {
+                    type: 'object',
+                    properties: {
+                      approve: { type: 'boolean', title: 'Approve this mutation', default: false },
+                    },
+                    required: ['approve'],
+                  },
+                },
+                { timeout: 120_000, signal },
+              );
+              if (approval.action !== 'accept' || approval.content?.approve !== true)
+                throw Error('APPROVAL_DENIED');
+              signal.throwIfAborted();
+              const transaction = await api[action](id);
+              plans.delete(id);
+              return transaction;
+            } finally {
+              mutationPending = false;
+            }
           }),
       );
     }

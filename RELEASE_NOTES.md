@@ -1,3 +1,18 @@
+# v1.0.0-rc.3
+
+- MCP apply, undo and redo require explicit form confirmation. Read-only
+  mode remains the default. Refused and unsupported approvals return errors
+  without writing. Tool responses include structured output and legacy text.
+- Studio reconstructs reviewed source bytes in the shared Core before saving.
+  Project switches invalidate stale proposals and preview work. Studio history
+  can return through several revisions to the original generated preview.
+- Codex App Server exercised the approval round trip with test responses.
+  Gemini CLI 0.74.1's bundled MCP client exercised inspect, plan and review,
+  then confirmed that mutation is refused when form approval is unavailable.
+- This candidate has no desktop deliverable. Studio continues to save reviewed
+  revisions locally and export source. External folder writes and general
+  JSX structure round trips to the design canvas remain outside this candidate.
+
 # v1.0.0-rc.2
 
 - One headless Core Protocol for filesystem and Studio source planning.

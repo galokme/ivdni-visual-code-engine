@@ -14,6 +14,12 @@ host round trip.
 | MCP integration | Real Codex and Gemini CLI clients call the tools and verify permissions, review and undo |
 | Stable 1.0 | Freeze API and protocol, document compatibility, pass issuance checks, then publish with owner approval |
 
+RC.3 exercises Codex tool calls with the App Server, including the approval
+round trip. Gemini CLI 0.74.1's shipped MCP client can inspect, plan and review
+but does not advertise form elicitation. Its mutation refusal is covered by the
+compatibility check. Gemini write approval stays open until the client supports
+the required confirmation flow.
+
 Later work is driven by actual Studio and integration needs. CSS cascade,
 advanced layout, dynamic styles and cross-file refactors expand only when a
 verified use case requires them.

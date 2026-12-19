@@ -16,7 +16,9 @@ open-source, deterministic, headless source-editing infrastructure.
   history. Browser project revisions use the same indexing and planning
   implementation as filesystem transactions.
 - **MCP Server** translates the Core operations to MCP stdio and carries review
-  and permission state. It delegates source edits to Core. Model routing,
+  and permission state. Each mutation requires an explicit MCP form confirmation.
+  Lack of client support, cancellation and refusal leave the Core untouched.
+  The adapter delegates source edits to Core. Model routing,
   multi-model orchestration and BYOK live in IVDNI Code.
 
 The CLI supports diagnostics and automation. The Vite plugin provides runtime
@@ -34,8 +36,8 @@ reviewable unified diffs and a session-local ID.
 
 `SourceIndex` is shared between Node and the Studio worker. `Engine` adds
 filesystem storage and the durable journal. The Studio adapter plans against an
-immutable source snapshot, previews the candidate, and commits a new local
-revision through the host's actions. The host owns role enforcement and history
+immutable source snapshot, previews the candidate, and reconstructs the exact reviewed diff against the
+current snapshot before committing a local revision through the host's actions. The host owns role enforcement and history
 presentation. Snapshot editing and filesystem editing are separate storage
 backends for the same source transformation.
 

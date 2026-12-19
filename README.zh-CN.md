@@ -2,7 +2,7 @@
 
 [English](README.md) · [SDK 和 Agent 接入](INTEGRATION_NOTES.md) · [技术架构](ARCHITECTURE.md) · [验证记录](docs/verification.md) · [安全边界](SECURITY.md)
 
-**v1.0.0-rc.2** 面向本地 React/Vite 项目。选中真实 DOM 后，可以查看组件实例、JSX 位置、样式声明及计算值，在预览区调整内容与样式，审阅 Diff 后写入源文件。
+**v1.0.0-rc.3** 面向本地 React/Vite 项目。选中真实 DOM 后，可以查看组件实例、JSX 位置、样式声明及计算值，在预览区调整内容与样式，审阅 Diff 后写入源文件。
 
 ![Playground 实际运行截图](docs/playground.png)
 
@@ -11,7 +11,7 @@
 需要 Node.js 22.12+ 和 npm。
 
 ```sh
-git clone --branch feat/visual-engine-rc2 https://github.com/galokme/ivdni-visual-code-engine.git
+git clone --branch feat/visual-engine-rc3 https://github.com/galokme/ivdni-visual-code-engine.git
 cd ivdni-visual-code-engine
 npm ci
 npm run dev
@@ -28,11 +28,17 @@ npm run dev
 适用于客户端渲染的 React 18/19 和 Vite `^6.4.0 || ^7.0.0`。Vite 8 未验证。在引擎目录执行 `npm ci` 和 `npm pack`，然后在目标项目中运行以下命令。将示例路径换成刚生成的压缩包路径。
 
 ```sh
-npm install -D /path/to/ivdni-visual-engine-1.0.0-rc.2.tgz
+npm install -D /path/to/ivdni-visual-engine-1.0.0-rc.3.tgz
 npx ivdni serve --write
 ```
 
 打开 [本地编辑器](http://127.0.0.1:5173/__ivdni/)。不传 `--write` 时可以定位和生成提案，不能落盘。也可把 `visualCode({ write: true })` 放在现有 Vite 配置的 React 插件前，并使用原项目启动命令。两种方式选一种。详见 [SDK、CLI 和 Agent 示例](INTEGRATION_NOTES.md)。
+
+## RC.3 的 Studio 和 MCP
+
+Studio 在现有工作台预览待提交的源码修订。应用前依据已审阅 Diff 重建源码，并检查当前修订。写入由宿主权限和项目历史管理，撤销重做同步恢复预览与导出的源码。
+
+MCP 默认只读。开启 `--write` 后，应用需要已审阅的计划和客户端表单确认。撤销与重做也逐次确认。客户端缺少表单确认能力时仍可检查、规划和查看 Diff，写操作会被拒绝。
 
 ## 边界与验证
 

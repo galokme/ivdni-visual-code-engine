@@ -117,3 +117,22 @@ Public queries for both package names returned HTTP 404, and npm identity was
 unavailable on the development machine. Verify authorization to publish inside
 the scope before stable release. Candidate packages are private and distributed
 as local archives.
+
+## RC.3 approval and client checks
+
+Use matching RC.3 archives if developing from local packages. For model-free
+compatibility checks, run `npm run build:mcp`, then
+`node scripts/codex-mcp-smoke.mjs --exercise-approval`. This runs the real Codex
+App Server on a disposable project and injects test accept/decline responses
+over its App Server protocol. It does not exercise the Codex UI.
+
+For Gemini CLI 0.74.1, point `IVDNI_GEMINI_MCP_BUNDLE` at the installed CLI's
+bundle chunk that exports `McpClient` and run
+`node scripts/gemini-mcp-smoke.mjs`. This calls the actual bundled Gemini
+MCP client against a disposable project with no model credentials. Gemini's
+tool invocation and refusal are covered. Its interactive approval UI is not.
+
+MCP form approval is separate from `review`. Only the client's explicit
+boolean confirmation authorizes a single mutation. A missing capability,
+declined form or cancellation leaves the files untouched. Direct CLI and
+Studio callers retain their own explicit local authorization paths.
