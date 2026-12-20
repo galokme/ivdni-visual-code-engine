@@ -19,7 +19,13 @@ const server = await createServer({
   cacheDir: root + '/node_modules/.vite',
   root,
   plugins: [visualCode({ write: true }), react()],
-  server: { host: '127.0.0.1', port: 0, hmr: true },
+  server: {
+    host: '127.0.0.1',
+    port: 0,
+    hmr: true,
+    // Observe rapid atomic replacements in the temporary fixture even if native events coalesce.
+    watch: { usePolling: true, interval: 100 },
+  },
 });
 const steps: string[] = [];
 function passed(s: string) {
@@ -158,6 +164,7 @@ try {
   await app.waitForFunction(() => document.querySelectorAll('strong')[1].textContent === '8 days');
   assert.deepEqual(await frame.locator('strong').allTextContents(), ['120 km', '8 days', 'Advanced']);
   await api.undo(plan.id);
+  assert.equal(await read(files[0]), before[0], 'SDK undo must restore App.tsx on disk');
   await app.waitForFunction(() => document.querySelectorAll('strong')[1].textContent === '10 days');
   passed('SDK single call-site edit and rollback');
   await page.click('[data-size="390"]');
