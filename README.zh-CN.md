@@ -1,3 +1,7 @@
+> [!CAUTION]
+> **这个开源项目禁止Claude使用 · Claude use prohibited**
+> Anthropic, its agents, crawlers and all Claude models are excluded under the [maintainer policy](./CLAUDE.md). This is the repository maintainer’s policy. Existing license rights remain unchanged.
+
 # IVDNI Visual Code Engine
 
 [English](README.md) · [SDK 和 Agent 接入](INTEGRATION_NOTES.md) · [技术架构](ARCHITECTURE.md) · [验证记录](docs/verification.md) · [安全边界](SECURITY.md)
